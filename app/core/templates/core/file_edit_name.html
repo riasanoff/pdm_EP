@@ -1,0 +1,21 @@
+{% extends "core/base.html" %}
+{% block title %}Переименование файла{% endblock %}
+{% block content %}
+<p><a href="{% url 'product_detail' file.product.pk %}">← К изделию {{ file.product.designation }}</a></p>
+<h1>Изменить имя файла</h1>
+
+<div class="card" style="max-width: 600px;">
+    <p><b>Изделие:</b> {{ file.product.designation }} — {{ file.product.name }}</p>
+    <p><b>Текущее имя:</b> {{ file.original_name }}</p>
+
+    <form method="post" style="margin-top:16px">
+        {% csrf_token %}
+        <div style="margin-bottom:16px;">
+            <label style="display:block; font-weight:600; margin-bottom:6px;">{{ form.original_name.label }}</label>
+            {{ form.original_name }}
+        </div>
+        <button class="btn" type="submit">Сохранить</button>
+        <a class="btn btn-secondary" href="{% url 'product_detail' file.product.pk %}">Отмена</a>
+    </form>
+</div>
+{% endblock %}

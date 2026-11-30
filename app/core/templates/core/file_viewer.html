@@ -1,0 +1,91 @@
+{% extends "core/base.html" %}
+{% block title %}Просмотр {{ file.original_name }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'product_detail' product.pk %}">← К изделию {{ product.designation }}</a></p>
+<h1>{{ file.original_name }}</h1>
+
+<div class="card" style="padding:12px">
+    <span class="muted">
+        Тип: {{ file.get_file_type_display }} · Размер: {{ file.size|filesizeformat }} ·
+        Версия: {{ file.revision }} · Загрузил: {{ file.uploaded_by.username }}
+    </span>
+    <a class="btn btn-small" style="float:right" href="{% url 'file_download' file.pk %}">Скачать</a>
+</div>
+
+<div id="viewer-container" style="background:#1a1a1a; border-radius:8px; overflow:hidden; min-height:80vh;">
+
+{% if file.file_type == 'pdf' %}
+    <iframe src="{% url 'file_raw' file.pk %}"
+            style="width:100%; height:85vh; border:none; background:white;">
+    </iframe>
+
+{% elif file.file_type == 'image' or file.original_name|lower|slice:"-4:" == ".jpg" or file.original_name|lower|slice:"-4:" == ".png" or file.original_name|lower|slice:"-4:" == ".bmp" %}
+    <div style="text-align: center; padding: 20px; height: 85vh; overflow: auto; background: #1a1a1a;">
+        <img src="{% url 'file_raw' file.pk %}" alt="{{ file.original_name }}" 
+             style="max-width: 100%; max-height: 100%; object-fit: contain; box-shadow: 0 4px 12px rgba(0,0,0,0.5); background: white;">
+    </div>
+    
+{% elif file.file_type == 'dxf' %}
+    <div id="dxf-viewer" style="width:100%; height:85vh;"></div>
+
+{% elif file.file_type == 'model' or file.file_type == 'iges' %}
+    <div id="o3dv" style="width:100%; height:85vh;"></div>
+
+{% else %}
+    <div style="padding:40px; text-align:center; color:white;">
+        <p>Просмотр этого типа файлов пока не поддерживается.</p>
+        <p><a class="btn" href="{% url 'file_download' file.pk %}">Скачать файл</a></p>
+    </div>
+{% endif %}
+</div>
+
+{# ------------------ DXF VIEWER ------------------ #}
+{% if file.file_type == 'dxf' %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/dxf-viewer@latest/dist/style.css">
+<script src="https://cdn.jsdelivr.net/npm/dxf-viewer@latest/dist/dxf-viewer.umd.js"></script>
+<script>
+    window.addEventListener('load', function () {
+        if (typeof DxfViewer === 'undefined') {
+            document.getElementById('dxf-viewer').innerHTML =
+                '<p style="color:white; padding:20px;">Не удалось загрузить DXF-вьюер. ' +
+                '<a style="color:#60a5fa" href="{% url 'file_download' file.pk %}">Скачайте файл</a> и откройте в CAD.</p>';
+            return;
+        }
+        var viewer = new DxfViewer('dxf-viewer', { autoResize: true, color: 0xffffff });
+        viewer.Load('{% url "file_raw" file.pk %}').catch(function (err) {
+            document.getElementById('dxf-viewer').innerHTML =
+                '<p style="color:white; padding:20px;">Ошибка загрузки DXF: ' + err +
+                '. <a style="color:#60a5fa" href="{% url 'file_download' file.pk %}">Скачайте файл</a>.</p>';
+        });
+    });
+</script>
+{% endif %}
+
+{# ------------------ ONLINE 3D VIEWER ------------------ #}
+{% if file.file_type == 'model' or file.file_type == 'iges' %}
+<script src="https://cdn.jsdelivr.net/npm/online-3d-viewer@0.18.0/build/engine/o3dv.min.js"></script>
+<script>
+    window.addEventListener('load', function () {
+        if (typeof OV === 'undefined') {
+            document.getElementById('o3dv').innerHTML =
+                '<p style="color:white; padding:20px;">Не удалось загрузить 3D-вьюер. ' +
+                '<a style="color:#60a5fa" href="{% url 'file_download' file.pk %}">Скачайте файл</a>.</p>';
+            return;
+        }
+        try {
+            var viewer = new OV.EmbeddedViewer(document.getElementById('o3dv'), {
+                backgroundColor: new OV.RGBAColor(245, 245, 245, 255),
+                defaultColor: new OV.RGBColor(200, 200, 200),
+                onModelLoaded: function () {}
+            });
+            viewer.LoadModelFromUrlList(['{% url "file_raw" file.pk %}']);
+        } catch (e) {
+            document.getElementById('o3dv').innerHTML =
+                '<p style="color:white; padding:20px;">Ошибка 3D-просмотра: ' + e.message +
+                '. <a style="color:#60a5fa" href="{% url 'file_download' file.pk %}">Скачайте файл</a>.</p>';
+        }
+    });
+</script>
+{% endif %}
+
+{% endblock %}

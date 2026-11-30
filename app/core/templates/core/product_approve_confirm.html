@@ -1,0 +1,18 @@
+{% extends "core/base.html" %}
+{% block title %}Утверждение {{ product.designation }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'product_detail' product.pk %}">← К изделию {{ product.designation }}</a></p>
+<h1>Утвердить изделие?</h1>
+
+<div class="card" style="border-left: 4px solid #10b981;">
+    <p>Вы собираетесь утвердить изделие:</p>
+    <p style="font-size:18px;"><b>{{ product.designation }} — {{ product.name }}</b></p>
+    <p class="muted">После утверждения статус изделия изменится на «Утверждён», а в карточке сохранится ваше имя и дата. Редактировать состав и загружать новые версии по-прежнему можно будет, но это отразится в аудите.</p>
+
+    <form method="post" style="margin-top:16px">
+        {% csrf_token %}
+        <button class="btn" style="background:#10b981; color:white;" type="submit">Да, утвердить</button>
+        <a class="btn btn-secondary" href="{% url 'product_detail' product.pk %}">Отмена</a>
+    </form>
+</div>
+{% endblock %}

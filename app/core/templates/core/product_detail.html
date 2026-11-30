@@ -1,0 +1,621 @@
+{% extends "core/base.html" %}
+{% load pdm_tags %}
+{% block title %}{{ product.designation }}{% endblock %}
+{% block content %}
+
+<style>
+    /* Стили для кнопок-иконок */
+    .icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 4px;
+        border: none;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background 0.2s, color 0.2s;
+        position: relative;
+    }
+    .icon-btn svg { width: 16px; height: 16px; }
+    
+    /* Цвета кнопок */
+    .icon-btn.primary { background-color: #3b82f6; color: white; }
+    .icon-btn.primary:hover { background-color: #2563eb; }
+    .icon-btn.secondary { background-color: #e5e7eb; color: #374151; }
+    .icon-btn.secondary:hover { background-color: #d1d5db; }
+    .icon-btn.danger { background-color: #dc2626; color: white; }
+    .icon-btn.danger:hover { background-color: #b91c1c; }
+    /* Добавляем зеленый цвет для кнопки утверждения */
+    .icon-btn.success { background-color: #10b981; color: white; }
+    .icon-btn.success:hover { background-color: #059669; }
+    /* Кастомный тултип (подсказка) */
+    .icon-btn::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        bottom: 120%;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: #1f2937;
+        color: white;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        white-space: nowrap;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 0.2s;
+        z-index: 100;
+    }
+    /* Класс, который включает видимость тултипа */
+    .icon-btn.show-tooltip::after {
+        opacity: 1;
+        visibility: visible;
+    }
+</style>
+
+<script>
+    // Задержка появления подсказки (2000 мс = 2 секунды)
+    document.addEventListener('DOMContentLoaded', function() {
+        let tooltipTimeout;
+        document.querySelectorAll('.icon-btn').forEach(btn => {
+            btn.addEventListener('mouseenter', function() {
+                const currentBtn = this;
+                tooltipTimeout = setTimeout(function() {
+                    currentBtn.classList.add('show-tooltip');
+                }, 2000);
+            });
+            btn.addEventListener('mouseleave', function() {
+                clearTimeout(tooltipTimeout);
+                this.classList.remove('show-tooltip');
+            });
+        });
+    });
+</script>
+
+<p><a href="{% url 'product_list' %}">← К списку изделий</a></p>
+
+{# --- ШАПКА С КНОПКАМИ --- #}
+<div style="display:flex; align-items:center; gap:16px; margin-bottom:16px;">
+    <h1 style="margin:0;">{{ product.designation }} — {{ product.name }}</h1>
+    
+    <div style="margin-left:auto; display:flex; align-items:center; gap:20px;">
+    
+        {% if user|has_role:"admin,engineer,approver" %}
+        <div style="display:flex; gap:8px;">
+            {% if product.status == 'archived' %}
+                <a class="icon-btn secondary" data-tooltip="Вернуть из архива" href="{% url 'product_archive' product.pk %}">
+                    <svg viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2v1z"/><path d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466z"/></svg>
+                </a>
+            {% else %}
+                
+                {# ОТПРАВКА НА ПРОВЕРКУ #}
+                {% if product.status == 'draft' or product.status == 'rejected' %}
+                    {% if user|has_role:"admin,engineer,approver" %}
+                        <a class="icon-btn primary" data-tooltip="Отправить на проверку" href="{% url 'product_submit_review' product.pk %}">
+                            <svg viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8z"/></svg>
+                        </a>
+                    {% endif %}
+                {% endif %}
+
+                {# УТВЕРЖДЕНИЕ И ВОЗВРАТ #}
+                {% if product.status == 'pending' or product.status == 'draft' %}
+                    {% if user|has_role:"admin" %}
+                        <a class="icon-btn success" data-tooltip="Утвердить" href="{% url 'product_approve' product.pk %}">
+                            <svg viewBox="0 0 16 16" fill="currentColor"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
+                        </a>
+                        <a class="icon-btn danger" data-tooltip="На доработку" href="{% url 'product_reject' product.pk %}" onclick="return confirm('Вы уверены, что хотите вернуть изделие на доработку?');">
+                            <svg viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2v1z"/><path d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466z"/></svg>
+                        </a>
+                    {% elif user|has_role:"approver" and user != product.created_by %}
+                        <a class="icon-btn success" data-tooltip="Утвердить" href="{% url 'product_approve' product.pk %}">
+                            <svg viewBox="0 0 16 16" fill="currentColor"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
+                        </a>
+                        <a class="icon-btn danger" data-tooltip="На доработку" href="{% url 'product_reject' product.pk %}" onclick="return confirm('Вы уверены, что хотите вернуть изделие на доработку?');">
+                            <svg viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2v1z"/><path d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466z"/></svg>
+                        </a>
+                    {% endif %}
+                {% endif %}
+                
+                {# РЕДАКТИРОВАНИЕ, КОПИЯ И АРХИВ #}
+                {% if user|has_role:"admin,engineer,approver" %}
+                    <a class="icon-btn primary" data-tooltip="Редактировать изделие" href="{% url 'product_edit' product.pk %}">
+                        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/></svg>
+                    </a>
+                    <a class="icon-btn secondary" data-tooltip="В архив" href="{% url 'product_archive' product.pk %}">
+                        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M12.643 15C13.979 15 15 13.845 15 12.5V5H1v7.5C1 13.845 2.021 15 3.357 15h9.286zM5.5 7h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1 0-1zM.8 1a.8.8 0 0 0-.8.8V3a.8.8 0 0 0 .8.8h14.4A.8.8 0 0 0 16 3V1.8a.8.8 0 0 0-.8-.8H.8z"/></svg>
+                    </a>
+                    <a class="icon-btn secondary" data-tooltip="Создать копию изделия" href="{% url 'product_create' %}?copy_pk={{ product.pk }}">
+                        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/></svg>
+                    </a>
+                {% endif %}
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{# --- ПЛАШКИ-ПРЕДУПРЕЖДЕНИЯ --- #}
+{% if product.base_product %}
+<div class="card" style="background:#f0f9ff; border-left: 4px solid #0284c7; padding: 12px 20px; margin-bottom: 16px;">
+    <p style="margin:0;">Это исполнение базового изделия: 
+        <a href="{% url 'product_detail' product.base_product.pk %}"><b>{{ product.base_product.designation }} — {{ product.base_product.name }}</b></a>
+    </p>
+</div>
+{% endif %}
+
+{% if product.status == 'rejected' and product.rejection_reason %}
+<div class="card" style="background:#fef2f2; border-left: 4px solid #dc2626; padding: 12px 20px; margin-bottom: 16px;">
+    <h3 style="margin:0 0 8px 0; color:#991b1b;">Изделие возвращено на доработку</h3>
+    <p style="margin:0;"><b>Причина:</b> {{ product.rejection_reason|linebreaksbr }}</p>
+</div>
+{% endif %}
+
+{# --- ОСНОВНЫЕ ДАННЫЕ (50% текст / 50% фото) --- #}
+<div class="card">
+    <div style="display:flex; gap:24px; flex-wrap:wrap;">
+        
+        {# ЛЕВАЯ КОЛОНКА (Таблица) #}
+        <div style="flex:1; min-width:300px;">
+            <table style="margin-top:0;">
+                <tr>
+                    <th style="width:140px;">Раздел</th>
+                    <td>
+                        {% if product.category == 'uks' %}<span class="badge" style="background:#06b6d4; color:white;">УКС</span>
+                        {% elif product.category == 'other' %}<span class="badge" style="background:#fef3c7; color:#92400e;">Прочие</span>
+                        {% elif product.category == 'standard' %}<span class="badge" style="background:#e0e7ff; color:#3730a3;">Стандарт</span>
+                        {% else %}<span class="badge" style="background:#f3f4f6; color:#374151;">ЭП</span>{% endif %}
+                    </td>
+                </tr>
+                <tr><th>Материал</th><td>{{ product.material|default:"—" }}</td></tr>
+                <tr><th>Статус</th><td><span class="badge badge-{{ product.status }}">{{ product.get_status_display }}</span></td></tr>
+                {% if product.status == 'approved' and product.approved_by %}
+                <tr><th>Утвердил</th><td>{{ product.approved_by.get_full_name|default:product.approved_by.username }} <br><span class="muted">{{ product.approved_at|date:"d.m.Y H:i" }}</span></td></tr>
+                {% endif %}
+                <tr><th>Описание</th><td>{{ product.description|default:"—"|linebreaksbr }}</td></tr>
+                <tr><th>Создал</th><td>{{ product.created_by.username }}<br><span class="muted">{{ product.created_at|date:"d.m.Y H:i" }}</span></td></tr>
+            </table>
+        </div>
+
+        {# ПРАВАЯ КОЛОНКА (Миниатюра) #}
+        {% if image_preview %}
+        <div style="flex:1; min-width:300px; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px; padding:16px;">
+            <a href="javascript:void(0);" onclick="openImageModal('{% url 'file_raw' image_preview.pk %}')" title="Нажмите, чтобы увеличить" style="display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; cursor: zoom-in;">
+                <img src="{% url 'file_raw' image_preview.pk %}" alt="Превью" 
+                     style="max-height: 250px; max-width: 100%; object-fit: contain; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); transition: transform 0.2s;" 
+                     onmouseover="this.style.transform='scale(1.03)'" 
+                     onmouseout="this.style.transform='scale(1)'">
+            </a>
+            
+            {# Подпись, если картинка принадлежит родительскому изделию #}
+            {% if image_preview.product != product %}
+                <div style="margin-top: 12px; font-size: 12px; color: #6b7280; background: #e5e7eb; padding: 4px 10px; border-radius: 12px;">
+                    Изображение базового изделия
+                </div>
+            {% endif %}
+        </div>
+        {% endif %}
+        
+    </div>
+</div>
+
+{# --- ИСПОЛНЕНИЯ --- #}
+{% if product.executions.exists or user|has_role:"admin,engineer" %}
+<details class="card">
+    <summary style="cursor:pointer; font-size:18px; font-weight:600; margin-bottom:0; outline:none;">Исполнения ({{ product.executions.count }})</summary>
+    <div style="margin-top:16px;">
+        {% if product.executions.exists %}
+        <table>
+            <thead><tr><th>Обозначение</th><th>Наименование</th><th>Статус</th></tr></thead>
+            <tbody>
+                {% for ex in product.executions.all %}
+                {% if not ex.is_deleted %}
+                <tr>
+                    <td><a href="{% url 'product_detail' ex.pk %}">{{ ex.designation }}</a></td>
+                    <td>{{ ex.name }}</td>
+                    <td><span class="badge badge-{{ ex.status }}">{{ ex.get_status_display }}</span></td>
+                </tr>
+                {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+            <p class="muted">У этого изделия пока нет исполнений.</p>
+        {% endif %}
+
+        {% if user|has_role:"admin,engineer" and not product.base_product %}
+        <div style="margin-top:16px; display: flex; gap: 8px;">
+            <a class="btn" href="{% url 'product_create' %}?base_pk={{ product.pk }}">+ Добавить исполнение</a>
+            <a class="btn btn-secondary" href="{% url 'product_execution_bulk_create' product.pk %}">Массовое добавление</a>
+        </div>
+        {% endif %}
+    </div>
+</details>
+{% endif %}
+
+{# --- СОСТОИТ ИЗ --- #}
+<details class="card">
+    <summary style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; outline:none;">
+        <h2 style="margin:0; display:inline;">Состоит из:</h2>
+        <div>
+            <a class="btn btn-secondary" style="margin-right:8px;" href="{% url 'product_structure' product.pk %}" onclick="event.stopPropagation();">Показать дерево</a>
+            {% if user|has_role:"admin,engineer" and product.status != 'archived' %}
+                <a class="btn" href="{% url 'bom_edit' product.pk %}" onclick="event.stopPropagation();">Редактировать состав</a>
+            {% endif %}
+        </div>
+    </summary>
+    <div style="margin-top:16px;">
+        {% if bom_items %}
+        <table>
+            <thead><tr><th>Поз.</th><th>Обозначение</th><th>Наименование</th><th>Кол-во</th><th>Примечание</th></tr></thead>
+            <tbody>
+            {% for item in bom_items %}
+                <tr>
+                    <td>{{ item.position|default:"—" }}</td>
+                    <td><a href="{% url 'product_detail' item.child.pk %}">{{ item.child.designation }}</a></td>
+                    <td>{{ item.child.name }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ item.note|default:"—" }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+            <p class="muted">Состав не задан. Добавьте строки в редакторе состава.</p>
+        {% endif %}
+    </div>
+</details>
+
+{# --- ВХОДИТ В --- #}
+<details class="card">
+    <summary style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; outline:none;">
+        <h2 style="margin:0; display:inline;">Входит в: ({{ where_used_tree|length }})</h2>
+        {% if where_used_tree %}
+            <a class="btn btn-secondary" style="margin-right:8px;" href="{% url 'product_structure_up' product.pk %}" onclick="event.stopPropagation();">Показать дерево</a>
+        {% endif %}
+    </summary>
+    <div style="margin-top:16px;">
+        {% if where_used_tree %}
+            <table>
+                <thead><tr><th style="width:90px">Уровень</th><th>Обозначение</th><th>Наименование</th><th>Поз.</th><th>Кол-во</th><th>Путь</th></tr></thead>
+                <tbody>
+                {% for entry in where_used_tree %}
+                    <tr {% if entry.is_cycle %}style="background:#fee2e2"{% endif %}>
+                        <td>{% if entry.depth == 1 %}<span class="badge badge-approved">прямое</span>{% else %}<span class="badge badge-draft">ур. {{ entry.depth }}</span>{% endif %}</td>
+                        <td><a href="{% url 'product_detail' entry.product.pk %}"><b>{{ entry.product.designation }}</b></a></td>
+                        <td>{{ entry.product.name }}</td>
+                        <td>{{ entry.via.position|default:"—" }}</td>
+                        <td>{{ entry.via.quantity }}</td>
+                        <td class="muted" style="font-size:12px">{% for d in entry.path %}{{ d }}{% if not forloop.last %} → {% endif %}{% endfor %}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="muted">Деталь не входит ни в одну сборку.</p>
+        {% endif %}
+    </div>
+</details>
+
+{# --- ФАЙЛЫ --- #}
+<div class="card">
+    <h2 style="margin-top:0">Файлы ({{ files|length }})
+        {% if user|has_role:"admin,engineer" and product.status != 'archived' %}
+            <a class="btn btn-small" style="float:right" href="{% url 'file_upload' product.pk %}">+ Загрузить файл</a>
+        {% endif %}
+    </h2>
+    {% if files %}
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 30px;"></th>
+                <th>Имя</th>
+                <th>Тип</th>
+                <th>Размер</th>
+                <th>Версия</th>
+                <th>Загрузил</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody id="file-list">
+        {% for f in files %}
+            <tr data-id="{{ f.pk }}">
+                <td style="text-align: center; width: 30px;">
+                    {% if user|has_role:"admin,engineer" and product.status != 'archived' %}
+                        <span class="drag-handle" draggable="true" style="color: #9ca3af; cursor: grab; font-size: 18px;" title="Перетащите для изменения порядка">&#8942;&#8942;</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {{ f.original_name }}
+                    {% if user|has_role:"admin,engineer" and product.status != 'archived' %}
+                        <a href="{% url 'file_edit_name' f.pk %}" style="text-decoration:none; margin-left:6px; font-size:14px; color:#2563eb;" title="Изменить имя файла">✎</a>
+                    {% endif %}
+                    {% if f.is_checked_out %}<span class="badge badge-checkout">на редактировании: {{ f.checked_out_by.username }}</span>{% endif %}
+                </td>
+                <td>
+                    {{ f.get_file_type_display }}
+                    {% if user|has_role:"admin,engineer" and product.status != 'archived' %}
+                        <a href="{% url 'file_edit_type' f.pk %}" style="text-decoration:none; margin-left:6px; font-size:14px; color:#2563eb;" title="Изменить тип файла">✎</a>
+                    {% endif %}
+                </td>
+                <td>{{ f.size|filesizeformat }}</td>
+                <td>{{ f.revision }}</td>
+                <td>{{ f.uploaded_by.username }}<br><span class="muted">{{ f.uploaded_at|date:"d.m.Y H:i" }}</span></td>
+                <td style="white-space:nowrap;">
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        
+                        {# Открыть (PDF или Картинки) #}
+                        {% if f.file_type == 'image' or f.original_name|lower|slice:"-4:" == ".jpg" or f.original_name|lower|slice:"-4:" == ".png" or f.original_name|lower|slice:"-4:" == ".bmp" %}
+                            <button type="button" class="icon-btn primary" data-tooltip="Открыть изображение" onclick="openImageModal('{% url 'file_raw' f.pk %}')">
+                                <svg viewBox="0 0 16 16" fill="currentColor"><path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8zM1.173 8a13.133 13.133 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.133 13.133 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5c-2.12 0-3.879-1.168-5.168-2.457A13.134 13.134 0 0 1 1.172 8z"/><path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0z"/></svg>
+                            </button>
+                        {% elif f.file_type == 'pdf' or f.file_type == 'drawing' or f.original_name|lower|slice:"-4:" == ".pdf" %}
+                            <a class="icon-btn primary" data-tooltip="Открыть PDF" href="{% url 'file_view' f.pk %}">
+                                <svg viewBox="0 0 16 16" fill="currentColor"><path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8zM1.173 8a13.133 13.133 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.133 13.133 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5c-2.12 0-3.879-1.168-5.168-2.457A13.134 13.134 0 0 1 1.172 8z"/><path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0z"/></svg>
+                            </a>
+                        {% endif %}
+                        
+                        {# Скачать #}
+                        <a class="icon-btn secondary" data-tooltip="Скачать файл" href="{% url 'file_download' f.pk %}">
+                            <svg viewBox="0 0 16 16" fill="currentColor"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/></svg>
+                        </a>
+                        
+                        {# История #}
+                        <a class="icon-btn secondary" data-tooltip="История версий" href="{% url 'file_history' f.pk %}">
+                            <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71V3.5z"/><path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/></svg>
+                        </a>
+
+                        {# Взять / Вернуть и Новая версия #}
+                        {% if user|has_role:"admin,engineer" %}
+                            {% if f.is_checked_out %}
+                                {% if f.checked_out_by == user %}
+                                    <a class="icon-btn secondary" data-tooltip="Вернуть из редактирования" href="{% url 'file_checkin' f.pk %}">
+                                        <svg viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2v1z"/><path d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466z"/></svg>
+                                    </a>
+                                    <a class="icon-btn primary" data-tooltip="Загрузить новую версию" href="{% url 'file_new_version' f.pk %}">
+                                        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M14 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h12zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2z"/><path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/></svg>
+                                    </a>
+                                {% endif %}
+                            {% else %}
+                                <a class="icon-btn secondary" data-tooltip="Взять на редактирование" href="{% url 'file_checkout' f.pk %}" onclick="return confirm('ВНИМАНИЕ!\n\nВы собираетесь взять файл на редактирование.\nЕсли изделие было утверждено, его статус сбросится на «В разработке».\n\nВы уверены?');">
+                                    <svg viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/></svg>
+                                </a>
+                                <a class="icon-btn primary" data-tooltip="Загрузить новую версию" href="{% url 'file_new_version' f.pk %}">
+                                    <svg viewBox="0 0 16 16" fill="currentColor"><path d="M14 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h12zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2z"/><path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/></svg>
+                                </a>
+                            {% endif %}
+                            
+                            {# Удалить (только админ) #}
+                            {% if user|has_role:"admin" %}
+                                <a class="icon-btn danger" data-tooltip="Удалить файл" href="{% url 'file_delete' f.pk %}">
+                                    <svg viewBox="0 0 16 16" fill="currentColor"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/></svg>
+                                </a>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <p class="muted">Файлов пока нет.</p>
+    {% endif %}
+</div>
+
+{# --- МЕТАДАННЫЕ --- #}
+{% if metadata %}
+<div class="card">
+    <h2 style="margin-top:0">Дополнительные метаданные</h2>
+    <table>
+        <thead><tr><th style="width:250px">Ключ</th><th>Значение</th></tr></thead>
+        <tbody>
+        {% for m in metadata %}
+            <tr><td>{{ m.key }}</td><td>{{ m.value }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+{# --- ОПАСНАЯ ЗОНА --- #}
+{% if user|has_role:"admin" %}
+<div class="card" style="border-left: 4px solid #dc2626;">
+    <h2 style="margin-top:0">Опасная зона</h2>
+    <p class="muted">Удалить изделие могут только администраторы. Изделие скроется из списка, но останется в базе.</p>
+    <a class="btn btn-danger" href="{% url 'product_delete' product.pk %}">Удалить изделие</a>
+</div>
+{% endif %}
+
+{# --- МОДАЛЬНОЕ ОКНО ДЛЯ КАРТИНОК --- #}
+<dialog id="image-modal" style="border: none; padding: 0; background: transparent; max-width: 95vw; max-height: 95vh; outline: none;">
+    <div style="position: relative; display: inline-block;">
+        
+        <div style="background: rgba(0,0,0,0.85); color: white; padding: 10px 40px 10px 15px; border-radius: 8px 8px 0 0; display: flex; justify-content: space-between; align-items: center;">
+            <span id="modal-title" style="font-weight: bold; font-size: 14px;">Просмотр</span>
+            
+            <div style="display: flex; gap: 8px;">
+                <!-- Кнопка Печати -->
+                <button type="button" onclick="printCurrentImage()" class="btn btn-small" style="background: #6b7280; color: white; text-decoration: none; font-size: 12px; padding: 4px 8px; border: none; cursor: pointer;">
+                    Печать
+                </button>
+                <!-- Кнопка Скачать -->
+                <a id="modal-download" href="#" class="btn btn-small" style="background: #2563eb; color: white; text-decoration: none; font-size: 12px; padding: 4px 8px;">Скачать</a>
+            </div>
+        </div>
+        
+        <div style="position: relative; display: flex; align-items: center; justify-content: center; background: #1a1a1a;">
+            <!-- Кнопки навигации (Стрелки) -->
+            <button type="button" onclick="changeImage(-1)" title="Предыдущее (Стрелка влево)" style="position: absolute; left: 10px; background: rgba(0,0,0,0.6); color: white; border: none; font-size: 28px; padding: 10px 16px; cursor: pointer; border-radius: 4px; z-index: 10; transition: background 0.2s;" onmouseover="this.style.background='rgba(0,0,0,0.9)'" onmouseout="this.style.background='rgba(0,0,0,0.6)'">❮</button>
+            
+            <img id="modal-img" src="" alt="Просмотр" style="max-width: 95vw; max-height: 85vh; border-radius: 0 0 8px 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); display: block; background: white;">
+            
+            <button type="button" onclick="changeImage(1)" title="Следующее (Стрелка вправо)" style="position: absolute; right: 10px; background: rgba(0,0,0,0.6); color: white; border: none; font-size: 28px; padding: 10px 16px; cursor: pointer; border-radius: 4px; z-index: 10; transition: background 0.2s;" onmouseover="this.style.background='rgba(0,0,0,0.9)'" onmouseout="this.style.background='rgba(0,0,0,0.6)'">❯</button>
+        </div>
+        
+        <button type="button" onclick="document.getElementById('image-modal').close()" style="position: absolute; top: 10px; right: 10px; background: #dc2626; color: white; border: none; border-radius: 50%; width: 24px; height: 24px; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center;" title="Закрыть">✕</button>
+    </div>
+</dialog>
+
+{# --- СКРИПТЫ --- #}
+<script>
+    // ==========================================
+    // 1. ЛОГИКА ОТКРЫТИЯ КАРТИНКИ (ГАЛЕРЕЯ)
+    // ==========================================
+    let currentImageIndex = 0;
+    const galleryImages = [
+        {% for f in files %}
+            {% if f.file_type == 'image' or f.original_name|lower|slice:"-4:" == ".jpg" or f.original_name|lower|slice:"-4:" == ".png" or f.original_name|lower|slice:"-4:" == ".bmp" %}
+                { url: "{% url 'file_raw' f.pk %}", title: "{{ f.original_name|escapejs }}" },
+            {% endif %}
+        {% endfor %}
+    ];
+
+    function openImageModal(url) {
+        var modal = document.getElementById('image-modal');
+        if (!modal) return;
+        
+        currentImageIndex = galleryImages.findIndex(imgData => imgData.url === url);
+        if (currentImageIndex === -1) currentImageIndex = 0;
+        
+        document.getElementById('modal-img').src = url;
+        document.getElementById('modal-title').textContent = galleryImages[currentImageIndex].title;
+        document.getElementById('modal-download').href = url;
+        
+        modal.showModal();
+    }
+
+    function printCurrentImage() {
+        var imgUrl = document.getElementById('modal-img').src;
+        if (!imgUrl) return;
+
+        // Открываем новое пустое окно
+        var printWindow = window.open('', '_blank');
+        
+        // Пишем в него HTML с текущей картинкой и стилями для печати
+        printWindow.document.write(`
+            <html>
+            <head>
+                <title>Печать PDM</title>
+                <style>
+                    body { margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; height: 100vh; }
+                    img { max-width: 100%; max-height: 100vh; object-fit: contain; }
+                </style>
+            </head>
+            <body>
+                <img src="${imgUrl}" onload="setTimeout(function() { window.print(); window.close(); }, 100);" />
+            </body>
+            </html>
+        `);
+        printWindow.document.close();
+    }
+    
+
+    function changeImage(step) {
+        if (galleryImages.length <= 1) return;
+        currentImageIndex = (currentImageIndex + step + galleryImages.length) % galleryImages.length;
+        
+        var imgData = galleryImages[currentImageIndex];
+        document.getElementById('modal-img').src = imgData.url;
+        document.getElementById('modal-title').textContent = imgData.title;
+        document.getElementById('modal-download').href = imgData.url;
+    }
+
+    document.addEventListener('keydown', function(e) {
+        var modal = document.getElementById('image-modal');
+        if (modal && modal.open) {
+            if (e.key === 'ArrowLeft') changeImage(-1);
+            else if (e.key === 'ArrowRight') changeImage(1);
+        }
+    });
+
+    var imageModal = document.getElementById('image-modal');
+    if (imageModal) {
+        imageModal.addEventListener('click', function(e) {
+            if (e.target === this) this.close();
+        });
+    }
+
+    // ==========================================
+    // 2. ЛОГИКА ПЕРЕТАСКИВАНИЯ ФАЙЛОВ (ЧИСТЫЙ JS)
+    // ==========================================
+    document.addEventListener('DOMContentLoaded', function() {
+        var tbody = document.getElementById('file-list');
+        if (!tbody) return;
+
+        var draggedRow = null;
+
+        // Начало перетаскивания
+        tbody.addEventListener('dragstart', function(e) {
+            // Разрешаем тянуть, только если нажали именно на ячейку-ручку
+            if (!e.target.classList.contains('drag-handle')) {
+                e.preventDefault();
+                return;
+            }
+            
+            draggedRow = e.target.closest('tr');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', draggedRow.getAttribute('data-id'));
+            
+            setTimeout(function() { if(draggedRow) draggedRow.style.opacity = '0.4'; }, 0);
+        });
+
+        // Движение мыши с зажатым файлом
+        tbody.addEventListener('dragover', function(e) {
+            e.preventDefault(); // Обязательно для разрешения сброса
+            
+            var targetRow = e.target.closest('tr');
+            
+            if (targetRow && draggedRow && targetRow !== draggedRow) {
+                var rect = targetRow.getBoundingClientRect();
+                var midpoint = rect.top + rect.height / 2;
+                
+                // Вставляем строку до или после в зависимости от позиции курсора
+                if (e.clientY < midpoint) {
+                    tbody.insertBefore(draggedRow, targetRow);
+                } else {
+                    tbody.insertBefore(draggedRow, targetRow.nextSibling);
+                }
+            }
+        });
+
+        // Отпускание мыши (сохранение результата)
+        tbody.addEventListener('drop', function(e) {
+            e.preventDefault();
+            if (draggedRow) {
+                draggedRow.style.opacity = '1';
+                
+                var rows = tbody.querySelectorAll('tr');
+                var order = [];
+                rows.forEach(function(row) {
+                    var id = row.getAttribute('data-id');
+                    if (id) order.push(id);
+                });
+
+                // Отправляем AJAX запрос
+                fetch('{% url "file_reorder" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify({ order: order })
+                }).then(response => response.json())
+                  .then(data => {
+                      if(data.status !== 'ok') console.error('Ошибка сохранения: ' + data.message);
+                  });
+            }
+        });
+
+        // Завершение (сброс), даже если перетаскивание отменили
+        tbody.addEventListener('dragend', function(e) {
+            if (draggedRow) {
+                draggedRow.style.opacity = '1';
+                draggedRow = null;
+            }
+        });
+    });
+</script>
+{% endblock %}

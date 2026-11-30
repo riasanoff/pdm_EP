@@ -1,0 +1,35 @@
+{% extends "core/base.html" %}
+{% block title %}Массовое добавление исполнений{% endblock %}
+{% block content %}
+<p><a href="{% url 'product_detail' product.pk %}">← К изделию {{ product.designation }}</a></p>
+<h1>Массовое добавление исполнений</h1>
+
+<div class="card" style="background:#f0f9ff; border-left: 4px solid #0284c7; padding: 12px 20px; margin-bottom: 16px;">
+    <p style="margin:0;">
+        Базовое изделие: <b>{{ product.designation }} — {{ product.name }}</b>.<br>
+        <span class="muted">Все новые исполнения унаследуют его наименование, раздел и статус.</span>
+    </p>
+</div>
+
+<div class="card" style="max-width: 800px;">
+    <form method="post">
+        {% csrf_token %}
+        
+        <div style="margin-bottom: 16px;">
+            <label style="display:block; font-weight:600; margin-bottom:6px;">Список исполнений (по одному в строке)</label>
+            <p class="muted" style="margin-top:0; font-size:13px;">
+                Формат: <code>Обозначение</code> или <code>Обозначение; Описание</code>.<br>
+                Пример:<br>
+                <code>ЭП.01068-01; Исполнение с отверстиями</code><br>
+                <code>ЭП.01068-02</code>
+            </p>
+            <textarea name="bulk_data" rows="10" required 
+                      placeholder="ЭП.01068-01; Первое исполнение&#10;ЭП.01068-02; Второе исполнение"
+                      style="width:100%; padding:10px; border:1px solid #ccc; border-radius:4px; font-family:monospace; font-size:14px; line-height: 1.5;"></textarea>
+        </div>
+        
+        <button class="btn" type="submit">Создать исполнения</button>
+        <a class="btn btn-secondary" href="{% url 'product_detail' product.pk %}">Отмена</a>
+    </form>
+</div>
+{% endblock %}

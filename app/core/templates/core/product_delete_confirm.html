@@ -1,0 +1,19 @@
+{% extends "core/base.html" %}
+{% block title %}Удаление {{ product.designation }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'product_detail' product.pk %}">← К изделию</a></p>
+<h1>Удалить изделие?</h1>
+
+<div class="card">
+    <p>Вы собираетесь удалить изделие:</p>
+    <p style="font-size:18px"><b>{{ product.designation }} — {{ product.name }}</b></p>
+    <p class="muted">Файлы и состав сохранятся в базе, но изделие скроется из списка.
+       При необходимости администратор может восстановить его через админку.</p>
+
+    <form method="post" style="margin-top:16px">
+        {% csrf_token %}
+        <button class="btn btn-danger" type="submit">Да, удалить</button>
+        <a class="btn btn-secondary" href="{% url 'product_detail' product.pk %}">Отмена</a>
+    </form>
+</div>
+{% endblock %}

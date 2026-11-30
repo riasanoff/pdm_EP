@@ -1,0 +1,262 @@
+{% extends "core/base.html" %}
+{% block title %}Состав — {{ product.designation }}{% endblock %}
+{% block content %}
+
+{# Подключаем стили и скрипты Tom Select #}
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.default.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+
+<style>
+    /* Адаптируем стили Tom Select под наш дизайн */
+    .ts-control {
+        padding: 8px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        font-size: 14px;
+        font-family: inherit;
+        box-shadow: none;
+    }
+    .ts-control.focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 1px #2563eb;
+    }
+    .ts-dropdown {
+        font-size: 14px;
+        font-family: inherit;
+        border-radius: 4px;
+    }
+    .ts-dropdown .optgroup-header {
+        font-weight: bold;
+        background-color: #f3f4f6;
+        color: #374151;
+        padding: 8px 12px;
+        border-bottom: 1px solid #e5e7eb;
+    }
+    
+    /* Стили для маленькой кнопки замены */
+    .btn-change {
+        padding: 2px 6px;
+        font-size: 10px;
+        line-height: 1.2;
+        background-color: #e5e7eb;
+        color: #374151;
+        border: 1px solid #d1d5db;
+        border-radius: 4px;
+        cursor: pointer;
+        vertical-align: middle;
+        margin-left: 6px;
+        transition: background-color 0.2s;
+    }
+    .btn-change:hover {
+        background-color: #d1d5db;
+    }
+
+    /* Стили для инлайн-редактирования позиции */
+    .pos-input {
+        width: 50px;
+        padding: 4px;
+        text-align: center;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        background-color: transparent;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        transition: all 0.2s;
+        cursor: pointer;
+    }
+    .pos-input:hover, .pos-input:focus {
+        border-color: #ccc;
+        background-color: white;
+        outline: none;
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+    }
+</style>
+
+<p><a href="{% url 'product_detail' product.pk %}">← К изделию {{ product.designation }}</a></p>
+<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+    <h1 style="margin:0;">Состав изделия</h1>
+    <div style="display:flex; gap:8px;">
+        <a href="{% url 'bom_cancel' product.pk %}" class="btn btn-secondary" onclick="return confirm('Отменить все несохраненные изменения?');">Отмена</a>
+        <a href="{% url 'bom_save' product.pk %}" class="btn" style="background:#10b981; color:white;">Сохранить состав</a>
+    </div>
+</div>
+
+<div class="card" style="background:#f8fafc; border-left: 4px solid #64748b; padding: 12px 20px; margin-bottom: 16px;">
+    <p style="margin:0;">
+        Вы редактируете состав для: <b>{{ product.designation }} — {{ product.name }}</b><br>
+        <span style="color:#dc2626; font-size:14px; font-weight:600;">Внимание: все изменения сохранятся в базе только после нажатия кнопки «Сохранить состав».</span>
+    </p>
+</div>
+
+<div class="card">
+    <h2 style="margin-top:0">Текущий состав ({{ bom_items|length }})</h2>
+    {% if bom_items %}
+    <table>
+        <thead><tr><th>Поз.</th><th>Обозначение</th><th>Наименование</th><th>Кол-во</th><th>Примечание</th><th></th></tr></thead>
+        <tbody>
+        {% for item in bom_items %}
+            <tr>
+                <td style="padding: 4px 8px;">
+                    <!-- ИНЛАЙН РЕДАКТИРОВАНИЕ ПОЗИЦИИ -->
+                    <form method="post" action="{% url 'bom_item_change_pos' product.pk item.temp_id %}" style="margin:0;">
+                        {% csrf_token %}
+                        <input type="text" name="position" value="{{ item.position }}" list="pos-datalist" 
+                               class="pos-input" 
+                               onchange="this.form.submit()" 
+                               title="Изменить номер позиции">
+                    </form>
+                </td>
+                <td style="white-space: nowrap;">
+                    <a href="{% url 'product_detail' item.child.pk %}" target="_blank">{{ item.child.designation }}</a>
+                    <button type="button" class="btn-change" onclick="openChangeChildModal('{{ item.temp_id }}', {{ item.child.pk }})" title="Заменить изделие">▼</button>
+                </td>
+                <td>{{ item.child.name }}</td>
+                <td style="white-space: nowrap;">
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <a href="{% url 'bom_item_update_qty' product.pk item.temp_id 'dec' %}" class="btn btn-secondary btn-small" style="padding: 2px 8px; font-weight: bold; font-size: 14px;">-</a>
+                        <span style="min-width: 40px; text-align: center; font-weight: 600;">{{ item.quantity }}</span>
+                        <a href="{% url 'bom_item_update_qty' product.pk item.temp_id 'inc' %}" class="btn btn-secondary btn-small" style="padding: 2px 8px; font-weight: bold; font-size: 14px;">+</a>
+                    </div>
+                </td>
+                <td>{{ item.note|default:"—" }}</td>
+                <td>
+                    <a href="{% url 'bom_item_delete' product.pk item.temp_id %}" class="btn btn-small btn-danger" onclick="return confirm('Удалить эту позицию из черновика?');">Удалить</a>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <p class="muted">Состав пока пуст.</p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h2 style="margin:0;">Добавить позицию</h2>
+        <a class="btn btn-secondary" href="{% url 'bom_copy' product.pk %}">Скопировать из другого изделия</a>
+    </div>
+    <form method="post" style="max-width: 600px;">
+        {% csrf_token %}
+        
+        {% if form.non_field_errors %}
+            <div style="background:#fee2e2; color:#991b1b; padding:10px; border-radius:4px; margin-bottom:12px;">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        {% for field in form %}
+            <div style="margin-bottom:16px;">
+                <label style="display:block; font-weight:600; margin-bottom:6px;">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                    <div style="color:#991b1b; font-size:13px; margin-top:4px;">{{ field.errors|join:", " }}</div>
+                {% endif %}
+            </div>
+        {% endfor %}
+        
+        <button class="btn" type="submit">Добавить в состав</button>
+    </form>
+    <div style="margin-top:24px; padding-top:16px; border-top:1px solid #e5e7eb; display:flex; gap:8px;">
+        <a href="{% url 'bom_save' product.pk %}" class="btn" style="background:#10b981; color:white; font-size:16px; padding:10px 20px;">Сохранить состав</a>
+        <a href="{% url 'bom_cancel' product.pk %}" class="btn btn-secondary" style="font-size:16px; padding:10px 20px;" onclick="return confirm('Отменить все несохраненные изменения?');">Отмена</a>
+    </div>
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО ДЛЯ ЗАМЕНЫ КОМПОНЕНТА -->
+<div id="change-child-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); align-items:center; justify-content:center; z-index:1000;">
+    <div style="background:white; padding:24px; border-radius:8px; width:500px; max-width:90%; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <h3 style="margin-top:0; margin-bottom:16px;">Заменить компонент</h3>
+        <form id="change-child-form" method="post" action="">
+            {% csrf_token %}
+            <div style="margin-bottom:20px;">
+                <label style="display:block; font-weight:600; margin-bottom:6px;">Выберите новое изделие:</label>
+                <select id="modal-child-select" name="child_pk" required style="width:100%;">
+                    {% for group_name, group_choices in child_choices %}
+                        {% if group_name %}
+                            <optgroup label="{{ group_name }}">
+                                {% for pk, label in group_choices %}
+                                    <option value="{{ pk }}">{{ label }}</option>
+                                {% endfor %}
+                            </optgroup>
+                        {% else %}
+                            <option value="">{{ group_choices }}</option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="btn btn-secondary" onclick="closeChangeChildModal()">Отмена</button>
+                <button type="submit" class="btn">Заменить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ПОДСКАЗКИ ДЛЯ НОМЕРОВ ПОЗИЦИЙ -->
+<datalist id="pos-datalist">
+    {% for pos in pos_options %}
+        <option value="{{ pos }}"></option>
+    {% endfor %}
+</datalist>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 1. Инициализация Tom Select для основной формы добавления
+        new TomSelect("#id_child", {
+            create: false,
+            maxItems: 1,
+            placeholder: "Начните вводить обозначение или название...",
+            render: {
+                option: function(data, escape) {
+                    return '<div>' + escape(data.text) + '</div>';
+                },
+                item: function(data, escape) {
+                    return '<div title="' + escape(data.text) + '">' + escape(data.text) + '</div>';
+                }
+            }
+        });
+
+        // 2. Логика для модального окна замены
+        let modalTomSelect = null;
+
+        window.openChangeChildModal = function(tempId, currentChildId) {
+            const modal = document.getElementById('change-child-modal');
+            const form = document.getElementById('change-child-form');
+            
+            const baseUrl = "{% url 'bom_item_change_child' product.pk '00000000-0000-0000-0000-000000000000' %}";
+            form.action = baseUrl.replace('00000000-0000-0000-0000-000000000000', tempId);
+            
+            if (!modalTomSelect) {
+                modalTomSelect = new TomSelect("#modal-child-select", {
+                    create: false,
+                    maxItems: 1,
+                    placeholder: "Начните вводить обозначение...",
+                    render: {
+                        option: function(data, escape) {
+                            return '<div>' + escape(data.text) + '</div>';
+                        }
+                    }
+                });
+            }
+            
+            modalTomSelect.setValue(currentChildId);
+            modal.style.display = 'flex';
+        };
+
+        window.closeChangeChildModal = function() {
+            document.getElementById('change-child-modal').style.display = 'none';
+        };
+
+        const modalBg = document.getElementById('change-child-modal');
+        if (modalBg) {
+            modalBg.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeChangeChildModal();
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

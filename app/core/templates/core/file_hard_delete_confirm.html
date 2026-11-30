@@ -1,0 +1,41 @@
+{% extends "core/base.html" %}
+{% block title %}Удаление навсегда — {{ file.original_name }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'product_trash' %}">← К корзине</a></p>
+<h1 style="color:#dc2626;">Удалить файл навсегда?</h1>
+
+<div class="card" style="border-left: 4px solid #dc2626;">
+    <p>Файл:</p>
+    <p style="font-size:18px;"><b>{{ file.original_name }}</b></p>
+    <p><b>Изделие:</b> {{ file.product.designation }}</p>
+    <p><b>Версия:</b> {{ file.revision }}</p>
+    <p><b>Размер:</b> {{ file.size|filesizeformat }}</p>
+    <p style="color:#991b1b; margin-top:16px;">
+        <b>Это действие необратимо.</b> Запись из базы будет удалена, а физический файл — с диска.
+    </p>
+</div>
+
+{% if has_next %}
+<div class="card" style="background:#fee2e2; border-left: 4px solid #dc2626;">
+    <p><b>Удаление заблокировано.</b> От этой версии зависят более новые Версии файла. Сначала удалите их.</p>
+</div>
+{% endif %}
+
+<div class="card">
+    <form method="post" style="margin-top:0">
+        {% csrf_token %}
+        {% if not has_next %}
+            <button class="btn btn-danger" type="submit"
+                    onclick="return confirm('Удалить безвозвратно? Файл будет стёрт с диска.');">
+                Да, удалить навсегда
+            </button>
+        {% else %}
+            <button class="btn btn-danger" type="submit" disabled
+                    style="opacity:0.5; cursor:not-allowed;">
+                Удаление заблокировано
+            </button>
+        {% endif %}
+        <a class="btn btn-secondary" href="{% url 'product_trash' %}">Отмена</a>
+    </form>
+</div>
+{% endblock %}

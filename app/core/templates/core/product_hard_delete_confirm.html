@@ -1,0 +1,54 @@
+{% extends "core/base.html" %}
+{% block title %}Удаление навсегда — {{ product.designation }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'product_trash' %}">← К корзине</a></p>
+<h1 style="color:#dc2626;">Удалить изделие навсегда?</h1>
+
+<div class="card" style="border-left: 4px solid #dc2626;">
+    <p>Изделие:</p>
+    <p style="font-size:18px;"><b>{{ product.designation }} — {{ product.name }}</b></p>
+    <p style="color:#991b1b;"><b>Это действие необратимо.</b> Изделие, его метаданные и записи о файлах будут удалены из базы навсегда.</p>
+    <p class="muted">Сами файлы останутся на диске в <code>data/media/products/</code>, но перестанут быть доступны через PDM.</p>
+</div>
+
+{% if used_in > 0 or has_children > 0 %}
+<div class="card" style="background:#fee2e2; border-left: 4px solid #dc2626;">
+    <p><b>Удаление заблокировано:</b></p>
+    <ul>
+        {% if used_in > 0 %}
+            <li>Изделие входит в <b>{{ used_in }}</b> чужих сборок. Сначала удалите его из состава.</li>
+        {% endif %}
+        {% if has_children > 0 %}
+            <li>У изделия есть свой состав из <b>{{ has_children }}</b> позиций. Он будет удалён вместе с изделием.</li>
+        {% endif %}
+    </ul>
+</div>
+{% endif %}
+
+<div class="card">
+    <p><b>Информация:</b></p>
+    <table style="width:auto;">
+        <tr><td class="muted">Файлов прикреплено:</td><td>{{ files_count }}</td></tr>
+        <tr><td class="muted">Позиций в составе:</td><td>{{ has_children }}</td></tr>
+        <tr><td class="muted">Входит в сборок:</td><td>{{ used_in }}</td></tr>
+    </table>
+</div>
+
+<div class="card">
+    <form method="post" style="margin-top:0">
+        {% csrf_token %}
+        {% if used_in == 0 %}
+            <button class="btn btn-danger" type="submit"
+                    onclick="return confirm('Удалить безвозвратно? Это действие нельзя отменить.');">
+                Да, удалить навсегда
+            </button>
+        {% else %}
+            <button class="btn btn-danger" type="submit" disabled
+                    style="opacity:0.5; cursor:not-allowed;">
+                Удаление заблокировано
+            </button>
+        {% endif %}
+        <a class="btn btn-secondary" href="{% url 'product_trash' %}">Отмена</a>
+    </form>
+</div>
+{% endblock %}

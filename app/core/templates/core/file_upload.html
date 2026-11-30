@@ -1,0 +1,104 @@
+{% extends "core/base.html" %}
+{% block title %}Загрузка файлов — {{ product.designation }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'product_detail' product.pk %}">← К изделию {{ product.designation }}</a></p>
+<h1>Загрузка файлов</h1>
+
+<div class="card" style="max-width: 640px;">
+    <p>Изделие: <b>{{ product.designation }} — {{ product.name }}</b></p>
+    
+    <form method="post" enctype="multipart/form-data" id="upload-form">
+        {% csrf_token %}
+        
+        <div style="margin-bottom: 20px;">
+            <label style="display:block; font-weight:600; margin-bottom:6px;">Тип файлов (применится ко всем загружаемым):</label>
+            <select name="file_type" style="padding:8px; border:1px solid #ccc; border-radius:4px; width: 100%;">
+                {% for code, label in file_types %}
+                    <option value="{{ code }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Зона Drag & Drop -->
+        <div style="margin-bottom: 20px;">
+            <label style="display:block; font-weight:600; margin-bottom:6px;">Файлы:</label>
+            
+            <div id="drop-zone" style="border: 2px dashed #9ca3af; border-radius: 8px; padding: 40px 20px; text-align: center; background-color: #f9fafb; cursor: pointer; transition: all 0.2s ease;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="currentColor" viewBox="0 0 16 16" style="color:#9ca3af; margin-bottom:10px;">
+                    <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                    <path d="M7.646 1.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 2.707V11.5a.5.5 0 0 1-1 0V2.707L5.354 4.854a.5.5 0 1 1-.708-.708l3-3z"/>
+                </svg>
+                <p style="margin:0; color:#6b7280; font-size:16px;">Перетащите файлы сюда</p>
+                <p style="margin:5px 0 0 0; color:#9ca3af; font-size:14px;">или нажмите, чтобы выбрать на компьютере</p>
+                
+                <!-- Скрытый инпут. ОБРАТИТЕ ВНИМАНИЕ НА АТРИБУТ multiple -->
+                <input type="file" name="file" id="file-input" multiple required style="display: none;">
+            </div>
+            
+            <div id="file-name-display" style="margin-top: 10px; font-weight: 600; color: #10b981; display: none;"></div>
+        </div>
+
+        <button class="btn" type="submit" id="submit-btn" disabled>Загрузить файлы</button>
+        <a class="btn btn-secondary" href="{% url 'product_detail' product.pk %}">Отмена</a>
+    </form>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const fileNameDisplay = document.getElementById('file-name-display');
+        const submitBtn = document.getElementById('submit-btn');
+
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) { e.preventDefault(); e.stopPropagation(); }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => {
+                dropZone.style.borderColor = '#2563eb';
+                dropZone.style.backgroundColor = '#eff6ff';
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => {
+                dropZone.style.borderColor = '#9ca3af';
+                dropZone.style.backgroundColor = '#f9fafb';
+            }, false);
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            let dt = e.dataTransfer;
+            let files = dt.files;
+            if (files.length > 0) {
+                fileInput.files = files; // Подсовываем файлы
+                handleFiles(files);
+            }
+        });
+
+        fileInput.addEventListener('change', function() {
+            handleFiles(this.files);
+        });
+
+        function handleFiles(files) {
+            if (files.length > 0) {
+                if (files.length === 1) {
+                    fileNameDisplay.textContent = 'Выбран файл: ' + files[0].name;
+                } else {
+                    fileNameDisplay.textContent = 'Выбрано файлов: ' + files.length;
+                }
+                
+                fileNameDisplay.style.display = 'block';
+                submitBtn.disabled = false;
+                dropZone.style.borderColor = '#10b981';
+                dropZone.style.backgroundColor = '#ecfdf5';
+            }
+        }
+    });
+</script>
+{% endblock %}

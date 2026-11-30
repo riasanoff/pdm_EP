@@ -1,0 +1,125 @@
+{% extends "core/base.html" %}
+{% load pdm_tags %} <!-- ВАЖНО: именно этой строки не хватало для работы has_role -->
+{% block title %}История — {{ file.original_name }}{% endblock %}
+{% block content %}
+
+<p><a href="{% url 'product_detail' product.pk %}">← К изделию {{ product.designation }}</a></p>
+<h1>История версий</h1>
+
+<div class="card">
+    <p><b>Файл:</b> {{ file.original_name }}</p>
+    <p><b>Изделие:</b> {{ product.designation }} — {{ product.name }}</p>
+    <p><b>Всего версий:</b> {{ versions|length }}</p>
+</div>
+
+<div class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>Версия</th>
+                <th>Загрузил</th>
+                <th>Дата</th>
+                <th>Размер</th>
+                <th>Комментарий</th>
+                <th>Статус</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for v in versions %}
+            <tr {% if v.is_latest %}style="background:#f0fdf4"{% endif %}>
+                <td><b>{{ v.revision }}</b></td>
+                <td>{{ v.uploaded_by.username }}<br>
+                    <span class="muted">{{ v.uploaded_at|date:"d.m.Y H:i" }}</span>
+                </td>
+                <td class="muted">{{ v.uploaded_at|date:"d.m.Y H:i" }}</td>
+                <td>{{ v.size|filesizeformat }}</td>
+                
+                <!-- Колонка с комментарием -->
+                <td>
+                    <span id="comment-text-{{ v.pk }}">{{ v.comment|default:"—" }}</span>
+                    {% if user|has_role:"admin,engineer" %}
+                        <button type="button" 
+                                class="btn btn-small btn-secondary" 
+                                style="padding: 2px 6px; font-size: 12px; margin-left: 8px;"
+                                data-id="{{ v.pk }}"
+                                data-comment="{{ v.comment|default:''|escape }}"
+                                onclick="openCommentModal(this)">
+                            ✎ Изменить
+                        </button>
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if v.is_latest %}
+                        <span class="badge badge-approved">актуальная</span>
+                    {% else %}
+                        <span class="badge badge-archived">устаревшая</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if v.file_type == 'pdf' or v.file_type == 'dxf' or v.file_type == 'model' or v.file_type == 'iges' %}
+                        <a class="btn btn-small" href="{% url 'file_view' v.pk %}">Открыть</a>
+                    {% endif %}
+                    <a class="btn btn-small btn-secondary" href="{% url 'file_download' v.pk %}">Скачать</a>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if user|has_role:"admin,engineer" %}
+    {% for v in versions %}
+        {% if v.is_latest %}
+            <div class="card">
+                <a class="btn" href="{% url 'file_new_version' v.pk %}">+ Загрузить новую версию</a>
+            </div>
+        {% endif %}
+    {% endfor %}
+{% endif %}
+
+<!-- Модальное окно для редактирования комментария -->
+<dialog id="comment-modal" style="border: none; padding: 0; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+    <form method="post" id="comment-form" style="padding: 20px; width: 400px; margin: 0;">
+        {% csrf_token %}
+        <h3 style="margin-top:0; margin-bottom:16px;">Изменить комментарий</h3>
+        
+        <div style="margin-bottom: 16px;">
+            <textarea name="comment" id="modal-comment-text" rows="4" style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px; font-family:inherit;" placeholder="Введите комментарий..."></textarea>
+        </div>
+        
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <button type="button" class="btn btn-secondary" onclick="document.getElementById('comment-modal').close()">Отмена</button>
+            <button type="submit" class="btn">Сохранить</button>
+        </div>
+    </form>
+</dialog>
+
+<script>
+    function openCommentModal(btn) {
+        var modal = document.getElementById('comment-modal');
+        var form = document.getElementById('comment-form');
+        var textarea = document.getElementById('modal-comment-text');
+        
+        var fileId = btn.getAttribute('data-id');
+        var commentText = btn.getAttribute('data-comment');
+        
+        // Устанавливаем action формы на нужный URL
+        form.action = '/files/' + fileId + '/edit_comment/';
+        
+        // Заполняем текущим текстом
+        textarea.value = commentText;
+        
+        // Показываем окно
+        modal.showModal();
+        textarea.focus();
+    }
+
+    // Закрытие по клику на фон
+    document.getElementById('comment-modal').addEventListener('click', function(e) {
+        if (e.target === this) this.close();
+    });
+</script>
+
+{% endblock %}

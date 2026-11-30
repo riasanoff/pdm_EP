@@ -1,0 +1,51 @@
+{% extends "core/base.html" %}
+{% block title %}Импорт изделий{% endblock %}
+{% block content %}
+<p><a href="{% url 'product_list' %}">← К списку изделий</a></p>
+<h1>Импорт изделий и исполнений</h1>
+
+<div class="card" style="background:#f0f9ff; border-left: 4px solid #0284c7;">
+    <h3 style="margin-top:0;">Структура файла CSV</h3>
+    <p>Файл должен содержать 5 колонок. Разделитель: <code>;</code> (точка с запятой).</p>
+    <table style="width:100%; font-size:14px; margin-top:10px; border:1px solid #cbd5e1;">
+        <tr style="background:#e0f2fe;">
+            <th style="padding:6px; border:1px solid #cbd5e1;">A (Обозначение)</th>
+            <th style="padding:6px; border:1px solid #cbd5e1;">B (Наименование)</th>
+            <th style="padding:6px; border:1px solid #cbd5e1;">C (Раздел)</th>
+            <th style="padding:6px; border:1px solid #cbd5e1;">D (Описание)</th>
+            <th style="padding:6px; border:1px solid #cbd5e1;">E (Базовое изделие)</th>
+        </tr>
+        <tr>
+            <td style="padding:6px; border:1px solid #cbd5e1;">ЭП.001</td>
+            <td style="padding:6px; border:1px solid #cbd5e1;">Корпус</td>
+            <td style="padding:6px; border:1px solid #cbd5e1;">ЭП</td>
+            <td style="padding:6px; border:1px solid #cbd5e1;">Основной</td>
+            <td style="padding:6px; border:1px solid #cbd5e1;">(пусто)</td>
+        </tr>
+        <tr>
+            <td style="padding:6px; border:1px solid #cbd5e1;">ЭП.001-01</td>
+            <td style="padding:6px; border:1px solid #cbd5e1;">(пусто)</td>
+            <td style="padding:6px; border:1px solid #cbd5e1;">ЭП</td>
+            <td style="padding:6px; border:1px solid #cbd5e1;">Исполнение</td>
+            <td style="padding:6px; border:1px solid #cbd5e1;">ЭП.001</td>
+        </tr>
+    </table>
+    <p class="muted" style="margin-top:10px;">
+        <b>Важно:</b> Для исполнений в колонке B (Наименование) можно ничего не писать — оно возьмется от родителя. 
+        Раздел (колонка C) пишется текстом: <i>ЭП, УКС или Прочие</i>.<br>
+        В колонке E указывается только обозначение родителя. Если это базовое изделие — колонка E должна быть пустой.
+    </p>
+</div>
+
+<div class="card" style="max-width: 600px;">
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div style="margin-bottom: 16px;">
+            <label style="display:block; font-weight:600; margin-bottom:6px;">Выберите CSV файл</label>
+            <input type="file" name="csv_file" accept=".csv" required style="display:block; width:100%; padding:8px; border:1px solid #ccc; border-radius:4px;">
+        </div>
+        <button class="btn" type="submit">Загрузить и импортировать</button>
+        <a class="btn btn-secondary" href="{% url 'product_list' %}">Отмена</a>
+    </form>
+</div>
+{% endblock %}

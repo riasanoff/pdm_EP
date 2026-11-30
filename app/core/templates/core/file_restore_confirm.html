@@ -1,0 +1,18 @@
+{% extends "core/base.html" %}
+{% block title %}Восстановление файла — {{ file.original_name }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'product_trash' %}">← К корзине</a></p>
+<h1>Восстановить файл?</h1>
+
+<div class="card">
+    <p>Файл:</p>
+    <p style="font-size:18px;"><b>{{ file.original_name }}</b></p>
+    <p><b>Изделие:</b> {{ file.product.designation }} — {{ file.product.name }}</p>
+
+    <form method="post" style="margin-top:16px">
+        {% csrf_token %}
+        <button class="btn" type="submit">Да, восстановить</button>
+        <a class="btn btn-secondary" href="{% url 'product_trash' %}">Отмена</a>
+    </form>
+</div>
+{% endblock %}

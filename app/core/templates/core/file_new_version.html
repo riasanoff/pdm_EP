@@ -1,0 +1,118 @@
+{% extends "core/base.html" %}
+{% block title %}Новая версия — {{ old_file.original_name }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'product_detail' product.pk %}">← К изделию {{ product.designation }}</a></p>
+<h1>Загрузка новой версии</h1>
+
+<div class="card" style="max-width: 640px;">
+    <p><b>Изделие:</b> {{ product.designation }} — {{ product.name }}</p>
+    <p><b>Текущий файл:</b> {{ old_file.original_name }}</p>
+    <p><b>Текущая версия:</b> <span class="badge badge-draft">{{ old_file.revision }}</span></p>
+
+    <form method="post" enctype="multipart/form-data" id="upload-form" style="margin-top:20px;">
+        {% csrf_token %}
+        
+        <!-- Зона Drag & Drop -->
+        <div style="margin-bottom: 20px;">
+            <label style="display:block; font-weight:600; margin-bottom:6px;">Новый файл *</label>
+            
+            <div id="drop-zone" style="border: 2px dashed #9ca3af; border-radius: 8px; padding: 40px 20px; text-align: center; background-color: #f9fafb; cursor: pointer; transition: all 0.2s ease;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="currentColor" viewBox="0 0 16 16" style="color:#9ca3af; margin-bottom:10px;">
+                    <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                    <path d="M7.646 1.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 2.707V11.5a.5.5 0 0 1-1 0V2.707L5.354 4.854a.5.5 0 1 1-.708-.708l3-3z"/>
+                </svg>
+                <p style="margin:0; color:#6b7280; font-size:16px;">Перетащите файл сюда</p>
+                <p style="margin:5px 0 0 0; color:#9ca3af; font-size:14px;">или нажмите, чтобы выбрать на компьютере</p>
+                
+                <!-- Скрытый стандартный инпут -->
+                <input type="file" name="file" id="file-input" required style="display: none;">
+            </div>
+            
+            <!-- Блок для отображения имени выбранного файла -->
+            <div id="file-name-display" style="margin-top: 10px; font-weight: 600; color: #10b981; display: none;"></div>
+            <div class="muted" style="margin-top:4px; font-size:13px;">
+                Рекомендуется загружать файл с тем же именем, что и текущая версия.
+            </div>
+        </div>
+
+        <!-- Комментарий -->
+        <div style="margin-bottom: 20px;">
+            <label style="display:block; font-weight:600; margin-bottom:6px;">Комментарий к версии</label>
+            <input type="text" name="comment" maxlength="255"
+                   placeholder="Например: Исправлена ошибка в размере"
+                   style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px;">
+        </div>
+
+        <button class="btn" type="submit" id="submit-btn" disabled>Загрузить новую версию</button>
+        <a class="btn btn-secondary" href="{% url 'product_detail' product.pk %}">Отмена</a>
+    </form>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const fileNameDisplay = document.getElementById('file-name-display');
+        const submitBtn = document.getElementById('submit-btn');
+
+        // 1. Клик по зоне открывает окно выбора файла
+        dropZone.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // 2. Обработка перетаскивания (Drag & Drop)
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        // Подсветка зоны при наведении файла
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => {
+                dropZone.style.borderColor = '#2563eb';
+                dropZone.style.backgroundColor = '#eff6ff';
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => {
+                dropZone.style.borderColor = '#9ca3af';
+                dropZone.style.backgroundColor = '#f9fafb';
+            }, false);
+        });
+
+        // Обработка сброса файла (Drop)
+        dropZone.addEventListener('drop', (e) => {
+            let dt = e.dataTransfer;
+            let files = dt.files;
+
+            if (files.length > 0) {
+                fileInput.files = files; // Подсовываем файл в скрытый инпут
+                handleFiles(files);
+            }
+        });
+
+        // 3. Обработка выбора файла через клик
+        fileInput.addEventListener('change', function() {
+            handleFiles(this.files);
+        });
+
+        // 4. Визуальное отображение имени файла и активация кнопки
+        function handleFiles(files) {
+            if (files.length > 0) {
+                fileNameDisplay.textContent = 'Выбран файл: ' + files[0].name;
+                fileNameDisplay.style.display = 'block';
+                submitBtn.disabled = false; // Включаем кнопку
+                
+                // Меняем цвет зоны, чтобы показать успех
+                dropZone.style.borderColor = '#10b981';
+                dropZone.style.backgroundColor = '#ecfdf5';
+            }
+        }
+    });
+</script>
+{% endblock %}

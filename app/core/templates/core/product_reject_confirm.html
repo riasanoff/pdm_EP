@@ -1,0 +1,25 @@
+{% extends "core/base.html" %}
+{% block title %}Возврат на доработку {{ product.designation }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'product_detail' product.pk %}">← К изделию {{ product.designation }}</a></p>
+<h1>Вернуть на доработку?</h1>
+
+<div class="card" style="border-left: 4px solid #dc2626;">
+    <p>Вы собираетесь вернуть изделие:</p>
+    <p style="font-size:18px;"><b>{{ product.designation }} — {{ product.name }}</b></p>
+    
+    <form method="post" style="margin-top:16px">
+        {% csrf_token %}
+        <div style="margin-bottom:16px;">
+            <label style="display:block; font-weight:600; margin-bottom:6px;">{{ form.rejection_reason.label }}</label>
+            {{ form.rejection_reason }}
+            {% if form.rejection_reason.errors %}
+                <div style="color:#991b1b; font-size:13px; margin-top:4px;">{{ form.rejection_reason.errors|join:", " }}</div>
+            {% endif %}
+        </div>
+        
+        <button class="btn btn-danger" type="submit">Вернуть на доработку</button>
+        <a class="btn btn-secondary" href="{% url 'product_detail' product.pk %}">Отмена</a>
+    </form>
+</div>
+{% endblock %}

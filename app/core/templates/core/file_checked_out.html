@@ -1,0 +1,60 @@
+{% extends "core/base.html" %}
+{% load pdm_tags %}
+{% block title %}На редактировании{% endblock %}
+{% block content %}
+<h1>На редактировании</h1>
+
+<div class="card" style="background:#fee2e2; border-left: 4px solid #dc2626;">
+    <p style="margin:0;">
+        <b>Всего файлов взято: {{ total }}</b><br>
+        <span class="muted">Пока файл взят пользователем, другие не могут его редактировать и загружать новые версии.</span>
+    </p>
+</div>
+
+{% if by_user %}
+    {% for user, user_files in by_user.items %}
+    <div class="card">
+        <h2 style="margin-top:0">
+            {{ user.get_full_name|default:user.username }}
+            <span class="muted" style="font-weight:normal; font-size:14px;">
+                ({{ user.username }}{% if user.profile %} · {{ user.profile.get_role_display }}{% endif %})
+            </span>
+            <span class="badge badge-checkout" style="float:right;">{{ user_files|length }}</span>
+        </h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Файл</th>
+                    <th>Изделие</th>
+                    <th>Версия</th>
+                    <th>Взят когда</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for f in user_files %}
+                <tr>
+                    <td>{{ f.original_name }}</td>
+                    <td><a href="{% url 'product_detail' f.product.pk %}">{{ f.product.designation }}</a></td>
+                    <td>{{ f.revision }}</td>
+                    <td>{{ f.checked_out_at|date:"d.m.Y H:i" }}<br>
+                        <span class="muted">{{ f.checked_out_at|timesince }} назад</span>
+                    </td>
+                    <td style="white-space:nowrap;">
+                        <a class="btn btn-small btn-secondary" href="{% url 'product_detail' f.product.pk %}">К изделию</a>
+                        {% if user == request.user or request.user|has_role:"admin" %}
+                            <a class="btn btn-small" href="{% url 'file_checkin' f.pk %}">Вернуть</a>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endfor %}
+{% else %}
+<div class="card">
+    <p class="muted">Ни один файл сейчас не находится на редактировании.</p>
+</div>
+{% endif %}
+{% endblock %}

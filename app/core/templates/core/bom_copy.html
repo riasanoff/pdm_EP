@@ -1,0 +1,82 @@
+{% extends "core/base.html" %}
+{% block title %}Копирование состава{% endblock %}
+{% block content %}
+
+{# Подключаем стили и скрипты Tom Select (как в bom_edit.html) #}
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.default.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+
+<style>
+    /* Адаптируем стили Tom Select под наш дизайн */
+    .ts-control {
+        padding: 8px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        font-size: 14px;
+        font-family: inherit;
+        box-shadow: none;
+        background: white;
+    }
+    .ts-control.focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 1px #2563eb;
+    }
+    .ts-dropdown {
+        font-size: 14px;
+        font-family: inherit;
+        border-radius: 4px;
+    }
+</style>
+
+<p><a href="{% url 'bom_edit' target_product.pk %}">← Назад к составу {{ target_product.designation }}</a></p>
+<h1>Копировать состав</h1>
+
+<div class="card" style="background:#f0f9ff; border-left: 4px solid #0284c7; padding: 12px 20px; margin-bottom: 16px;">
+    <p style="margin:0;">
+        Вы собираетесь скопировать позиции из другого изделия в состав: <b>{{ target_product.designation }} — {{ target_product.name }}</b>.<br>
+        <span class="muted">После копирования вы сможете удалить лишние детали или заменить их на нужные.</span>
+    </p>
+</div>
+
+<div class="card" style="max-width: 600px;">
+    <form method="post">
+        {% csrf_token %}
+        
+        {% if form.source_product.field.queryset.exists %}
+            <div style="margin-bottom: 16px;">
+                <label style="display:block; font-weight:600; margin-bottom:6px;">{{ form.source_product.label }}</label>
+                {{ form.source_product }}
+                {% if form.source_product.errors %}
+                    <div style="color:#991b1b; font-size:13px; margin-top:4px;">{{ form.source_product.errors|join:", " }}</div>
+                {% endif %}
+            </div>
+            <button class="btn" type="submit">Скопировать состав</button>
+        {% else %}
+            <div style="background:#fee2e2; color:#991b1b; padding:10px; border-radius:4px; margin-bottom:12px;">
+                В базе пока нет других изделий с готовым составом. Сначала добавьте позиции в другое изделие.
+            </div>
+        {% endif %}
+        
+        <a class="btn btn-secondary" href="{% url 'bom_edit' target_product.pk %}">Отмена</a>
+    </form>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Инициализируем Tom Select на поле выбора изделия-источника
+        new TomSelect("#id_source_product", {
+            create: false,
+            maxItems: 1,
+            placeholder: "Начните вводить обозначение или название...",
+            render: {
+                option: function(data, escape) {
+                    return '<div>' + escape(data.text) + '</div>';
+                },
+                item: function(data, escape) {
+                    return '<div title="' + escape(data.text) + '">' + escape(data.text) + '</div>';
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

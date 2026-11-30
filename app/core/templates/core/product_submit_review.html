@@ -1,0 +1,18 @@
+{% extends "core/base.html" %}
+{% block title %}Отправка на проверку {{ product.designation }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'product_detail' product.pk %}">← К изделию {{ product.designation }}</a></p>
+<h1>Отправить на проверку?</h1>
+
+<div class="card" style="border-left: 4px solid #3b82f6;">
+    <p>Вы собираетесь отправить изделие на проверку:</p>
+    <p style="font-size:18px;"><b>{{ product.designation }} — {{ product.name }}</b></p>
+    <p class="muted">Статус изделия изменится на «На проверке». После этого проверяющий сможет утвердить его или вернуть на доработку.</p>
+
+    <form method="post" style="margin-top:16px">
+        {% csrf_token %}
+        <button class="btn" type="submit">Да, отправить</button>
+        <a class="btn btn-secondary" href="{% url 'product_detail' product.pk %}">Отмена</a>
+    </form>
+</div>
+{% endblock %}

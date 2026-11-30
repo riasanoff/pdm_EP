@@ -1,0 +1,36 @@
+{% extends "core/base.html" %}
+{% block title %}{% if product.status == 'archived' %}Возврат из архива{% else %}Архивация{% endif %} — {{ product.designation }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'product_detail' product.pk %}">← К изделию</a></p>
+
+{% if product.status == 'archived' %}
+    <h1>Вернуть из архива?</h1>
+    <div class="card">
+        <p>Изделие:</p>
+        <p style="font-size:18px;"><b>{{ product.designation }} — {{ product.name }}</b></p>
+        <p class="muted">Изделие вернётся в статус «В разработке». С ним снова можно будет работать: редактировать, брать файлы, загружать новые версии.</p>
+
+        <form method="post" style="margin-top:16px">
+            {% csrf_token %}
+            <button class="btn" type="submit">Да, вернуть</button>
+            <a class="btn btn-secondary" href="{% url 'product_detail' product.pk %}">Отмена</a>
+        </form>
+    </div>
+{% else %}
+    <h1>Поместить в архив?</h1>
+    <div class="card">
+        <p>Изделие:</p>
+        <p style="font-size:18px;"><b>{{ product.designation }} — {{ product.name }}</b></p>
+        <p class="muted">Изделие станет доступно только для просмотра. Нельзя будет:
+            редактировать карточку, брать файлы на редактирование, загружать новые версии.
+        </p>
+        <p class="muted">При этом само изделие, его состав, файлы и история сохранятся. Возврат из архива возможен в любой момент.</p>
+
+        <form method="post" style="margin-top:16px">
+            {% csrf_token %}
+            <button class="btn" type="submit">Да, в архив</button>
+            <a class="btn btn-secondary" href="{% url 'product_detail' product.pk %}">Отмена</a>
+        </form>
+    </div>
+{% endif %}
+{% endblock %}

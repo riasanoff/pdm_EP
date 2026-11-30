@@ -1,0 +1,30 @@
+{% extends "core/base.html" %}
+{% block title %}Импорт стандартных изделий{% endblock %}
+{% block content %}
+<p><a href="{% url 'product_list' %}?category=standard">← К списку стандартных</a></p>
+<h1>Импорт стандартных изделий</h1>
+
+<div class="card" style="background:#f0f9ff; border-left: 4px solid #0284c7;">
+    <h3 style="margin-top:0;">Требования к файлу</h3>
+    <p>Файл должен быть в формате <b>.CSV</b> (разделитель — точка с запятой <code>;</code>).</p>
+    <p>Кодировка: UTF-8 или Windows-1251.</p>
+    <p><b>Структура:</b></p>
+    <ul>
+        <li>Колонка 1: Обозначение (например: <i>Болт М8х20 ГОСТ 7798-70</i>)</li>
+        <li>Колонка 2: Наименование (например: <i>Болт с шестигранной головкой</i>)</li>
+    </ul>
+    <p class="muted">Пример строки: <code>Болт М8х20 ГОСТ 7798-70;Болт с шестигранной головкой</code></p>
+</div>
+
+<div class="card" style="max-width: 600px;">
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div style="margin-bottom: 16px;">
+            <label style="display:block; font-weight:600; margin-bottom:6px;">Выберите CSV файл</label>
+            <input type="file" name="csv_file" accept=".csv" required style="display:block; width:100%; padding:8px; border:1px solid #ccc; border-radius:4px;">
+        </div>
+        <button class="btn" type="submit">Загрузить и импортировать</button>
+        <a class="btn btn-secondary" href="{% url 'product_list' %}?category=standard">Отмена</a>
+    </form>
+</div>
+{% endblock %}

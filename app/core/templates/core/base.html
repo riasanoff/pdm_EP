@@ -1,0 +1,93 @@
+{% load pdm_tags %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}PDM{% endblock %}</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f4f5f7; color: #1a1a1a; }
+        header { background: #1f2d3d; color: white; padding: 12px 24px; display: flex; align-items: center; }
+        header a { color: white; text-decoration: none; margin-right: 20px; }
+        header a:hover { text-decoration: underline; }
+        header .right { margin-left: auto; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+        header .right form { margin: 0; }
+        header .right button { background: none; border: none; color: white; cursor: pointer; padding: 0; font: inherit; text-decoration: none; }
+        header .right button:hover { text-decoration: underline; }
+        main { max-width: 1200px; margin: 24px auto; padding: 0 24px; }
+        h1 { font-size: 24px; }
+        h2 { font-size: 18px; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 16px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px 12px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+        th { background: #f9fafb; font-weight: 600; }
+        .btn { display: inline-block; padding: 6px 14px; background: #2563eb; color: white; border-radius: 4px; text-decoration: none; border: none; cursor: pointer; font-size: 14px; }
+        .btn:hover { background: #1d4ed8; }
+        .btn-danger { background: #dc2626; }
+        .btn-danger:hover { background: #b91c1c; }
+        .btn-secondary { background: #6b7280; }
+        .btn-secondary:hover { background: #4b5563; }
+        .btn-small { padding: 4px 10px; font-size: 13px; }
+        .messages { list-style: none; padding: 0; }
+        .messages li { padding: 10px 14px; border-radius: 4px; margin-bottom: 8px; }
+        .messages li.success { background: #d1fae5; color: #065f46; }
+        .messages li.error { background: #fee2e2; color: #991b1b; }
+        .muted { color: #6b7280; font-size: 13px; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+        .badge-draft { background: #fef3c7; color: #92400e; }
+        .badge-approved { background: #d1fae5; color: #065f46; }
+        .badge-archived { background: #e5e7eb; color: #374151; }
+        .badge-checkout { background: #fee2e2; color: #991b1b; }
+        .badge-rejected { background: #fee2e2; color: #991b1b; }
+        .badge-pending { background: #dbeafe; color: #1e40af; }        
+        <link rel="manifest" href="/static/manifest.json">
+        <meta name="theme-color" content="#1f2d3d">
+        <link rel="apple-touch-icon" href="/static/icon-192.png">
+        
+    </style>
+</head>
+<body>
+<header>
+    <!-- Кнопка Назад (История браузера) -->
+    <a href="javascript:history.back()" title="Вернуться на предыдущую страницу" style="color: white; text-decoration: none; margin-right: 20px; display: flex; align-items: center; opacity: 0.8; transition: opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.8'">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
+            <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"/>
+        </svg>
+    </a>
+
+    <!-- Логотип и основное меню -->
+    <a href="{% url 'product_list' %}"><b>PDM</b></a>
+    <a href="{% url 'product_list' %}">Изделия</a>
+    <a href="{% url 'file_checked_out_list' %}">На редактировании</a>
+    {% if user|has_role:"admin" %}
+        <a href="{% url 'product_trash' %}">Корзина</a>
+    {% endif %}
+    {% if user.is_staff %}<a href="/admin/">Админка</a>{% endif %}
+    <span class="right">
+        {% if user.get_full_name %}{{ user.get_full_name }}{% else %}{{ user.username }}{% endif %}
+        {% if user.profile %}— {{ user.profile.get_role_display }}{% endif %}
+        &nbsp;|&nbsp;
+        <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit">Выйти</button>
+        </form>
+    </span>
+</header>
+<main>
+    {% if messages %}
+        <ul class="messages">
+            {% for message in messages %}
+                <li class="{{ message.tags }}">{{ message }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% block content %}{% endblock %}
+</main>
+<script>
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/static/sw.js');
+    }
+</script>
+</body>
+</html>

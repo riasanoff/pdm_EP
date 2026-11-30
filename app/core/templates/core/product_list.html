@@ -1,0 +1,366 @@
+{% extends "core/base.html" %}
+{% load pdm_tags %}
+{% block title %}Изделия{% endblock %}
+{% block content %}
+
+<style>
+    /* Стили для кнопок-иконок */
+    .icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 4px;
+        border: none;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background 0.2s, color 0.2s;
+        position: relative;
+    }
+    .icon-btn svg { width: 16px; height: 16px; }
+    
+    .icon-btn.primary { background-color: #3b82f6; color: white; }
+    .icon-btn.primary:hover { background-color: #2563eb; }
+    .icon-btn.secondary { background-color: #e5e7eb; color: #374151; }
+    .icon-btn.secondary:hover { background-color: #d1d5db; }
+    .icon-btn.success { background-color: #10b981; color: white; }
+    .icon-btn.success:hover { background-color: #059669; }
+
+    /* Кастомный тултип (подсказка) */
+    .icon-btn::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        bottom: 120%;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: #1f2937;
+        color: white;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        white-space: nowrap;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 0.2s;
+        z-index: 100;
+    }
+    .icon-btn.show-tooltip::after {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    /* Скрываем ползунок у вкладок */
+    .tabs-container::-webkit-scrollbar { display: none; }
+    .tabs-container { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
+
+<script>
+    // Задержка появления подсказки (2000 мс = 2 секунды)
+    document.addEventListener('DOMContentLoaded', function() {
+        let tooltipTimeout;
+        document.querySelectorAll('.icon-btn').forEach(btn => {
+            btn.addEventListener('mouseenter', function() {
+                const currentBtn = this;
+                tooltipTimeout = setTimeout(function() {
+                    currentBtn.classList.add('show-tooltip');
+                }, 2000);
+            });
+            btn.addEventListener('mouseleave', function() {
+                clearTimeout(tooltipTimeout);
+                this.classList.remove('show-tooltip');
+            });
+        });
+    });
+</script>
+
+<style>
+    .sticky-table th {
+        position: sticky;
+        top: 0;
+        background-color: #f9fafb;
+        z-index: 10;
+        box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.1);
+    }
+    .tab-link {
+        padding: 10px 16px;
+        text-decoration: none;
+        margin-bottom: -1px;
+        border-bottom: 3px solid transparent;
+    }
+    .tab-link:hover {
+        color: #1f2d3d !important;
+    }
+    .tab-active {
+        color: #1f2d3d !important;
+        font-weight: 600;
+        border-bottom-color: #2563eb !important;
+    }
+</style>
+
+<script>
+    function toggleExecutions(pk) {
+        var rows = document.querySelectorAll('.exec-row-' + pk);
+        var icon = document.getElementById('icon-' + pk);
+        var isHidden = rows[0] && rows[0].style.display === 'none';
+        rows.forEach(function(row) {
+            row.style.display = isHidden ? 'table-row' : 'none';
+        });
+        if (icon) icon.innerText = isHidden ? '▼' : '▶';
+    }
+</script>
+
+{# --- ЕДИНЫЙ БЛОК С ФОНОМ-КАРТИНКОЙ (ШАПКА) --- #}
+<div style="
+    position: relative;
+    background-image: url('/static/banner.jpg');
+    background-size: cover;
+    background-position: center;
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    overflow: hidden;
+">
+    <!-- Полупрозрачная белая подложка -->
+    <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255, 255, 255, 0.85);"></div>
+
+    <!-- Контент поверх картинки -->
+    <div style="position: relative; z-index: 10;">
+        
+        <div style="display:flex; align-items:center; gap:16px; margin-bottom:16px;">
+            <h1 style="margin:0;">Изделия</h1>
+            
+            <div style="margin-left:auto; display:flex; gap:8px;">
+                {% if user|has_role:"admin" %}
+                    <!-- Скачать список (Excel) -->
+                    <a class="icon-btn secondary" data-tooltip="Скачать список (Excel)" href="{% url 'product_export' %}?category={{ category }}{% if query %}&q={{ query }}{% endif %}{% if show_archived %}&show_archived=1{% endif %}">
+                        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2zM9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5v2z"/><path d="M4.5 9.5a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 0 1H5a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 0 1H5a.5.5 0 0 1-.5-.5z"/></svg>
+                    </a>
+                    
+                    <!-- Скачать дерево -->
+                    <a class="icon-btn success" data-tooltip="Скачать дерево (CSV)" href="{% url 'product_export_tree' %}">
+                        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 2a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2zm5 0a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V2zm5 0a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V2zM3 6v2h2V6H3zm4 0v2h2V6H7zm4 0v2h2V6h-2zM1 10v2h2v-2H1zm4 0v2h2v-2H5zm4 0v2h2v-2H9z"/></svg>
+                    </a>
+                {% endif %}
+                
+                {% if user|has_role:"admin,engineer,approver" %}
+                    {% if category == 'standard' %}
+                        <a class="icon-btn secondary" data-tooltip="Импорт стандартных из Excel" href="{% url 'product_import_standard' %}">
+                            <svg viewBox="0 0 16 16" fill="currentColor"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/></svg>
+                        </a>
+                    {% endif %}
+                    
+                    <!-- Добавить изделие -->
+                    <a class="icon-btn primary" data-tooltip="Добавить изделие" href="{% url 'product_create' %}">
+                        <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2Z"/></svg>
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="tabs-container" style="display:flex; gap:4px; margin-bottom:0; border-bottom:1px solid #d1d5db; overflow-x: auto;">
+            <a href="?category=all{% if query %}&q={{ query }}{% endif %}{% if show_archived %}&show_archived=1{% endif %}{% if sort %}&sort={{ sort }}&dir={{ sort_dir }}{% endif %}"
+               class="tab-link {% if category == 'all' %}tab-active{% else %}text-muted{% endif %}" style="color:#6b7280;">
+                Все
+            </a>
+            <a href="?category=own{% if query %}&q={{ query }}{% endif %}{% if show_archived %}&show_archived=1{% endif %}{% if sort %}&sort={{ sort }}&dir={{ sort_dir }}{% endif %}"
+               class="tab-link {% if category == 'own' %}tab-active{% else %}text-muted{% endif %}" style="color:#6b7280;">
+                ЭП
+            </a>
+            <a href="?category=uks{% if query %}&q={{ query }}{% endif %}{% if show_archived %}&show_archived=1{% endif %}{% if sort %}&sort={{ sort }}&dir={{ sort_dir }}{% endif %}"
+               class="tab-link {% if category == 'uks' %}tab-active{% else %}text-muted{% endif %}" style="color:#6b7280;">
+                УКС
+            </a>
+            <a href="?category=other{% if query %}&q={{ query }}{% endif %}{% if show_archived %}&show_archived=1{% endif %}{% if sort %}&sort={{ sort }}&dir={{ sort_dir }}{% endif %}"
+               class="tab-link {% if category == 'other' %}tab-active{% else %}text-muted{% endif %}" style="color:#6b7280;">
+                Прочие
+            </a>
+            <a href="?category=standard{% if query %}&q={{ query }}{% endif %}{% if show_archived %}&show_archived=1{% endif %}{% if sort %}&sort={{ sort }}&dir={{ sort_dir }}{% endif %}"
+               class="tab-link {% if category == 'standard' %}tab-active{% else %}text-muted{% endif %}" style="color:#6b7280;">
+                Стандартные
+            </a>
+        </div>
+        
+    </div>
+</div>
+
+{# ------------------ Фильтр/поиск ------------------ #}
+<div class="card">
+    <form method="get" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <input type="hidden" name="category" value="{{ category }}">
+        <input type="hidden" name="sort" value="{{ sort }}">
+        <input type="hidden" name="dir" value="{{ sort_dir }}">
+        
+        <!-- Контейнер для поиска и крестика -->
+        <div style="display:flex; flex:1; min-width:200px; border:1px solid #ccc; border-radius:4px; overflow:hidden; background:white;">
+            <input type="text" name="q" id="live-search" oninput="filterTable()" value="{{ query }}" 
+                   placeholder="Поиск по обозначению, наименованию, описанию"
+                   style="flex:1; padding:8px; border:none; outline:none;">
+            
+            <!-- Крестик очистки -->
+            <button type="button" onclick="clearSearch()" 
+                    style="background:#f3f4f6; border:none; border-left:1px solid #ccc; padding:0 12px; cursor:pointer; color:#6b7280; font-weight:bold;"
+                    title="Очистить">✕</button>
+        </div>
+
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer; white-space:nowrap;">
+            <input type="checkbox" name="show_archived" value="1"
+                   {% if show_archived %}checked{% endif %}
+                   onchange="this.form.submit()">
+            Показать архив
+        </label>
+    </form>
+</div>
+
+{# ------------------ Таблица изделий ------------------ #}
+<div class="card" style="padding: 0;">
+    <div style="max-height: calc(100vh - 280px); overflow-y: auto; overflow-x: auto;">
+        <table style="margin-bottom: 0;">
+            <thead class="sticky-table">
+                <tr>
+                    <th style="width: 40px;" title="Тип изделия">Тип</th>
+                    <th style="width: 30px;"></th>
+                    <th>
+                        <a href="?category={{ category }}{% if query %}&q={{ query }}{% endif %}{% if show_archived %}&show_archived=1{% endif %}&sort=designation&dir={% if sort == 'designation' and sort_dir == 'asc' %}desc{% else %}asc{% endif %}" style="text-decoration:none; color:inherit;">
+                            Обозначение
+                            {% if sort == 'designation' %}<span style="color:#2563eb;">{% if sort_dir == 'asc' %}▲{% else %}▼{% endif %}</span>{% endif %}
+                        </a>
+                    </th>
+                    <th>
+                        <a href="?category={{ category }}{% if query %}&q={{ query }}{% endif %}{% if show_archived %}&show_archived=1{% endif %}&sort=name&dir={% if sort == 'name' and sort_dir == 'asc' %}desc{% else %}asc{% endif %}" style="text-decoration:none; color:inherit;">
+                            Наименование
+                            {% if sort == 'name' %}<span style="color:#2563eb;">{% if sort_dir == 'asc' %}▲{% else %}▼{% endif %}</span>{% endif %}
+                        </a>
+                    </th>
+                    <th>Раздел</th>
+                    <th>Статус</th>
+                    <th>Файлов</th>
+                    <th>Использований</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for p in products %}
+                <tr class="parent-row" data-pk="{{ p.pk }}" data-search="{{ p.designation|lower }} {{ p.name|lower }} {{ p.description|lower|default:'' }}">
+                    <td style="text-align:center;">
+                        {% if p.category == 'standard' %}
+                            <span title="Стандартное изделие" style="color:#374151;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M15 4l5 5-3 3-5-5 3-3z"/>
+                                    <path d="M12 9l-8 8 3 3 8-8"/>
+                                    <path d="M7 16l3 3"/>
+                                    <path d="M9 14l3 3"/>
+                                    <path d="M11 12l3 3"/>
+                                </svg>
+                            </span>
+                        {% elif p.is_assembly %}
+                            <span title="Сборочная единица" style="color:#2563eb;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
+                                  <path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5v-3zm8 0A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5v-3zm-8 8A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5v-3zm8 0A1.5 1.5 0 0 1 10.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 13.5v-3z"/>
+                                </svg>
+                            </span>
+                        {% else %}
+                            <span title="Деталь" style="color:#9ca3af;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
+                                  <path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492zM5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0z"/>
+                                  <path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52l-.094-.319zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115l.094-.319z"/>
+                                </svg>
+                            </span>
+                        {% endif %}
+                    </td>
+
+                    <td style="text-align:center;">
+                        {% if p.executions.exists %}
+                            <button type="button" onclick="toggleExecutions({{ p.pk }})" id="icon-{{ p.pk }}" style="background:none; border:none; cursor:pointer; font-size:12px; color:#6b7280;">▶</button>
+                        {% endif %}
+                    </td>
+                    <td><a href="{% url 'product_detail' p.pk %}"><b>{{ p.designation }}</b></a></td>
+                    <td>{{ p.name }}</td>
+                    <td>
+                        {% if p.category == 'uks' %}
+                            <span class="badge" style="background:#06b6d4; color:white;">УКС</span>
+                        {% elif p.category == 'other' %}
+                            <span class="badge" style="background:#fef3c7; color:#92400e;">Прочие</span>
+                        {% elif p.category == 'standard' %}
+                            <span class="badge" style="background:#e0e7ff; color:#3730a3;">Стандарт</span>
+                        {% else %}
+                            <span class="badge" style="background:#f3f4f6; color:#374151;">ЭП</span>
+                        {% endif %}
+                    </td>
+                    <td><span class="badge badge-{{ p.status }}">{{ p.get_status_display }}</span></td>
+                    <td>{{ p.files.count }}</td>
+                    <td>{{ p.used_in.count|default:"0" }}</td>
+                </tr>
+                
+                {% for ex in p.executions.all %}
+                    {% if not ex.is_deleted %}
+                    <tr class="exec-row-{{ p.pk }}" data-search="{{ ex.designation|lower }} {{ ex.name|lower }} {{ ex.description|lower|default:'' }}" style="display:none; background-color:#f8fafc;">
+                        <td></td>
+                        <td></td>
+                        <td style="padding-left: 20px; border-left: 2px solid #cbd5e1;">
+                            <span style="color:#6b7280; margin-right:5px;">└</span>
+                            <a href="{% url 'product_detail' ex.pk %}">{{ ex.designation }}</a>
+                        </td>
+                        <td>{{ ex.name }}</td>
+                        <td>—</td>
+                        <td><span class="badge badge-{{ ex.status }}">{{ ex.get_status_display }}</span></td>
+                        <td>{{ ex.files.count }}</td>
+                        <td>{{ ex.used_in.count|default:"0" }}</td>
+                    </tr>
+                    {% endif %}
+                {% endfor %}
+                
+            {% empty %}
+                <tr><td colspan="8" class="muted">Ничего не найдено</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    function filterTable() {
+        var input = document.getElementById("live-search");
+        var filter = input.value.toLowerCase().trim();
+        var table = document.querySelector("table");
+        if (!table) return;
+        
+        var tr = table.querySelectorAll("tbody tr");
+
+        if (filter === "") {
+            for (var i = 0; i < tr.length; i++) {
+                if (tr[i].querySelector('td[colspan]')) continue;
+                if (tr[i].className && tr[i].className.includes("exec-row-")) {
+                    tr[i].style.display = "none";
+                } else {
+                    tr[i].style.display = "";
+                }
+            }
+            var icons = document.querySelectorAll('[id^="icon-"]');
+            icons.forEach(function(icon) { icon.innerText = '▶'; });
+        } else {
+            for (var i = 0; i < tr.length; i++) {
+                if (tr[i].querySelector('td[colspan]')) continue;
+                var searchData = tr[i].getAttribute('data-search') || "";
+                if (searchData.indexOf(filter) > -1) {
+                    tr[i].style.display = ""; 
+                } else {
+                    tr[i].style.display = "none"; 
+                }
+            }
+        }
+    }
+
+    function clearSearch() {
+        document.getElementById("live-search").value = "";
+        var url = new URL(window.location.href);
+        if (url.searchParams.has('q')) {
+            url.searchParams.delete('q');
+            window.location.href = url.toString();
+        } else {
+            filterTable();
+        }
+    }
+</script>
+{% endblock %}

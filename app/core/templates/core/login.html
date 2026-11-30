@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <title>Вход — PDM</title>
+    <style>
+        body { font-family: system-ui, sans-serif; background: #1f2d3d; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .login { background: white; padding: 32px; border-radius: 8px; width: 340px; }
+        h1 { margin-top: 0; font-size: 22px; }
+        input { width: 100%; padding: 10px; margin-bottom: 12px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+        button { width: 100%; padding: 10px; background: #2563eb; color: white; border: none; border-radius: 4px; font-size: 15px; cursor: pointer; }
+        button:hover { background: #1d4ed8; }
+        .error { background: #fee2e2; color: #991b1b; padding: 10px; border-radius: 4px; margin-bottom: 12px; font-size: 14px; }
+    </style>
+</head>
+<body>
+<form class="login" method="post" action="{% url 'login' %}">
+    {% csrf_token %}
+    <h1>PDM — Вход</h1>
+    {% if form.errors %}
+        <div class="error">Неверное имя пользователя или пароль</div>
+    {% endif %}
+    <input type="text" name="username" placeholder="Имя пользователя" autofocus required>
+    <input type="password" name="password" placeholder="Пароль" required>
+    <button type="submit">Войти</button>
+</form>
+</body>
+</html>

@@ -1,0 +1,89 @@
+{% extends "core/base.html" %}
+{% block title %}Корзина{% endblock %}
+{% block content %}
+<p><a href="{% url 'product_list' %}">← К списку изделий</a></p>
+<h1>Корзина</h1>
+
+<div class="card" style="background:#fef3c7; border-left: 4px solid #f59e0b;">
+    <p style="margin:0;">
+        <b>Удалённые элементы.</b> Они не видны в основном интерфейсе, но остаются в базе.
+        Можно <b>восстановить</b> или <b>удалить навсегда</b>.
+    </p>
+</div>
+
+<h2>Изделия ({{ products|length }})</h2>
+{% if products %}
+<div class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>Обозначение</th>
+                <th>Наименование</th>
+                <th>Материал</th>
+                <th>Создал</th>
+                <th>Файлов</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for p in products %}
+            <tr>
+                <td><b>{{ p.designation }}</b></td>
+                <td>{{ p.name }}</td>
+                <td>{{ p.material|default:"—" }}</td>
+                <td>{{ p.created_by.username }}<br>
+                    <span class="muted">{{ p.created_at|date:"d.m.Y H:i" }}</span>
+                </td>
+                <td>{{ p.files.count }}</td>
+                <td style="white-space:nowrap;">
+                    <a class="btn btn-small" href="{% url 'product_restore' p.pk %}">Восстановить</a>
+                    <a class="btn btn-small btn-danger" href="{% url 'product_hard_delete' p.pk %}">Удалить навсегда</a>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card"><p class="muted">Удалённых изделий нет.</p></div>
+{% endif %}
+
+<h2>Файлы ({{ files|length }})</h2>
+{% if files %}
+<div class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>Имя файла</th>
+                <th>Изделие</th>
+                <th>Тип</th>
+                <th>Версия</th>
+                <th>Размер</th>
+                <th>Загрузил</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for f in files %}
+            <tr>
+                <td>{{ f.original_name }}</td>
+                <td><a href="{% url 'product_detail' f.product.pk %}">{{ f.product.designation }}</a></td>
+                <td>{{ f.get_file_type_display }}</td>
+                <td>{{ f.revision }}</td>
+                <td>{{ f.size|filesizeformat }}</td>
+                <td>{{ f.uploaded_by.username }}<br>
+                    <span class="muted">{{ f.uploaded_at|date:"d.m.Y H:i" }}</span>
+                </td>
+                <td style="white-space:nowrap;">
+                    <a class="btn btn-small" href="{% url 'file_restore' f.pk %}">Восстановить</a>
+                    <a class="btn btn-small btn-danger" href="{% url 'file_hard_delete' f.pk %}">Удалить навсегда</a>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card"><p class="muted">Удалённых файлов нет.</p></div>
+{% endif %}
+{% endblock %}

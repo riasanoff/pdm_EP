@@ -1,0 +1,49 @@
+{% extends "core/base.html" %}
+{% block title %}Структура {{ product.designation }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'product_detail' product.pk %}">← К изделию {{ product.designation }}</a></p>
+
+{% if mode == 'up' %}
+    <h1>Входит в: {{ product.designation }} — {{ product.name }}</h1>
+{% else %}
+    <h1>Структура: {{ product.designation }} — {{ product.name }}</h1>
+{% endif %}
+
+<style>
+    .mermaid .node rect { cursor: pointer !important; }
+    .mermaid .node polygon { cursor: pointer !important; }
+    .mermaid .node circle { cursor: pointer !important; }
+    .mermaid .node ellipse { cursor: pointer !important; }
+    .mermaid .node:hover rect { stroke-width: 3px !important; filter: brightness(0.95); }
+</style>
+
+<div class="card" style="background:#f8fafc; border-left: 4px solid #64748b; padding: 12px 20px; margin-bottom: 16px;">
+    <p style="margin:0;">
+        Визуальное дерево состава. <b>Цвет блока</b> соответствует статусу изделия.
+    </p>
+    <div style="display:flex; gap:16px; margin-top:12px; font-size:13px; flex-wrap:wrap;">
+        <span style="display:flex; align-items:center; gap:4px;"><span style="display:inline-block; width:12px; height:12px; background:#d1fae5; border:1px solid #10b981; border-radius:2px;"></span> Утверждён</span>
+        <span style="display:flex; align-items:center; gap:4px;"><span style="display:inline-block; width:12px; height:12px; background:#fef3c7; border:1px solid #f59e0b; border-radius:2px;"></span> В разработке</span>
+        <span style="display:flex; align-items:center; gap:4px;"><span style="display:inline-block; width:12px; height:12px; background:#fee2e2; border:1px solid #ef4444; border-radius:2px;"></span> На доработке</span>
+        <span style="display:flex; align-items:center; gap:4px;"><span style="display:inline-block; width:12px; height:12px; background:#dbeafe; border:1px solid #3b82f6; border-radius:2px;"></span> На проверке</span>
+        <span style="display:flex; align-items:center; gap:4px;"><span style="display:inline-block; width:12px; height:12px; background:#f3f4f6; border:1px solid #9ca3af; border-radius:2px;"></span> Архив</span>
+        <span style="display:flex; align-items:center; gap:4px;"><span style="display:inline-block; width:12px; height:12px; background:#fef2f2; border:1px dashed #dc2626; border-radius:2px;"></span> Повтор (ссылка)</span>
+    </div>
+</div>
+
+<div class="card" style="overflow:auto; max-height: 80vh; background:white; text-align:center;">
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({ 
+            startOnLoad: true, 
+            theme: 'default',
+            securityLevel: 'loose',
+            flowchart: { useMaxWidth: false, htmlLabels: true, curve: 'basis' }
+        });
+    </script>
+    
+    <pre class="mermaid" style="display:inline-block; text-align:left;">
+{{ mermaid_graph }}
+    </pre>
+</div>
+{% endblock %}

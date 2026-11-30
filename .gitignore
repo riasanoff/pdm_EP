@@ -1,0 +1,29 @@
+# Django
+*.log
+*.pot
+*.pyc
+__pycache__/
+db.sqlite3
+db.sqlite3-journal
+
+# Environments (секретные данные)
+.env
+.venv
+env/
+venv/
+ENV/
+
+# Docker
+.docker/
+docker-compose.override.yml
+
+# Медиафайлы и статика (файлы 3D, PDF, картинки)
+# ВАЖНО: мы не храним их в Git, их нужно переносить отдельно!
+media/
+staticfiles/
+
+# IDE и ОС
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
