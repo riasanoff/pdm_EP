@@ -12,7 +12,8 @@ urlpatterns = [
     
     # --- БЛОК РЕДАКТИРОВАНИЯ ЧЕРНОВИКА СОСТАВА ---
     path('bom/<int:product_pk>/change_child/<str:temp_id>/', views.bom_item_change_child, name='bom_item_change_child'),
-    path('bom/<int:product_pk>/change_pos/<str:temp_id>/', views.bom_item_change_pos, name='bom_item_change_pos'), # <-- НОВАЯ СТРОКА
+    path('bom/<int:product_pk>/change_pos/<str:temp_id>/', views.bom_item_change_pos, name='bom_item_change_pos'),
+    # ВОТ ЗДЕСЬ ИСПРАВЛЕНО: возвращаем views.bom_item_update_qty и имя bom_item_update_qty
     path('bom/<int:product_pk>/qty/<str:temp_id>/<str:action>/', views.bom_item_update_qty, name='bom_item_update_qty'),
     path('bom/<int:product_pk>/delete/<str:temp_id>/', views.bom_item_delete, name='bom_item_delete'),
     # ---------------------------------------------

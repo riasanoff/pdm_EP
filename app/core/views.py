@@ -885,6 +885,37 @@ def bom_item_change_pos(request, product_pk, temp_id):
     return redirect('bom_edit', product_pk=product_pk)
 
 @role_required('admin', 'engineer')
+def bom_item_update_qty(request, product_pk, temp_id, action):
+    """Изменение количества (+1/-1) в черновике."""
+    draft_key = f'bom_draft_{product_pk}'
+    draft = request.session.get(draft_key, [])
+    
+    found = False
+    for item in draft:
+        if str(item.get('temp_id')) == str(temp_id):
+            try:
+                # Безопасный парсинг: заменяем запятую на точку и преобразуем в Decimal
+                qty_str = str(item.get('quantity', '1')).replace(',', '.')
+                qty = Decimal(qty_str)
+            except (ValueError, TypeError, Decimal.InvalidOperation):
+                qty = Decimal('1.0')
+
+            if action == 'inc':
+                qty += 1
+            elif action == 'dec' and qty > 1:
+                qty -= 1
+                
+            # Сохраняем обратно в строковом виде (без лишних нулей: 1.000 -> 1)
+            item['quantity'] = str(qty.normalize())
+            found = True
+            break
+            
+    if found:
+        request.session[draft_key] = draft
+        
+    return redirect('bom_edit', product_pk=product_pk)
+
+@role_required('admin', 'engineer')
 def bom_item_delete(request, product_pk, temp_id):
     """Удаление позиции из черновика."""
     draft_key = f'bom_draft_{product_pk}'
@@ -1346,26 +1377,30 @@ def product_structure(request, pk):
     total_qty = {}
     
     def calc_total_qty(prod, multiplier, visited_path):
-        # Суммируем количество (если деталь встречается в разных ветках)
+        # Пропускаем стандартные изделия при подсчете
+        if prod.category == Product.CATEGORY_STANDARD and prod.pk != product.pk:
+            return
+
         current_total = total_qty.get(prod.pk, Decimal('0.0'))
         total_qty[prod.pk] = current_total + multiplier
         
         if prod.pk in visited_path:
-            return # Защита от зацикливания
+            return 
             
         for item in prod.bom_items.all():
+            # Пропускаем стандартные изделия
+            if item.child.category == Product.CATEGORY_STANDARD:
+                continue
             calc_total_qty(item.child, multiplier * item.quantity, visited_path | {prod.pk})
             
-    # Запускаем расчет с множителем 1
     calc_total_qty(product, Decimal('1.0'), set())
 
     # --- ЭТАП 2: Рисуем график ---
     lines = ["graph TD"]
     visited = set()
-    max_depth = 4
+    max_depth = 6  # Немного увеличим глубину, так как стандартные убрали
 
     def fmt_qty(q):
-        """Форматируем количество: 1.000 -> 1, 2.500 -> 2.5"""
         if q == q.to_integral_value():
             return str(int(q))
         return str(q.normalize())
@@ -1373,22 +1408,30 @@ def product_structure(request, pk):
     def traverse(prod, depth, parent_id=None):
         if depth > max_depth:
             return
+            
+        # Если это стандартное изделие (и не корневое), не рисуем его
+        if prod.category == Product.CATEGORY_STANDARD and depth > 0:
+            return
 
         node_id = f"node_{prod.pk}" if parent_id is None else f"node_{prod.pk}_{depth}"
         
-        is_assembly = prod.bom_items.exists()
         is_repeat = prod.pk in visited and parent_id is not None
         
+        # --- НОВАЯ ЛОГИКА ЦВЕТОВ ---
         if is_repeat:
             style_class = "repeat"
+        elif depth == 0:
+            style_class = "root_assembly" # Синий - головная
+        elif prod.bom_items.exists():
+            style_class = "assembly"      # Желтый - сборочная единица
         else:
-            style_class = f"status_{prod.status}"
-        
+            style_class = "part"          # Зеленый - деталь
+        # ----------------------------
+
         qty_needed = total_qty.get(prod.pk, Decimal('0.0'))
         qty_str = fmt_qty(qty_needed)
         
         safe_name = prod.name.replace('"', '&quot;')
-        # Добавляем строку с красным счетчиком внизу ячейки
         label = f"<b>{prod.designation}</b><br/>{safe_name}<br/><b style='color:#dc2626; font-size:13px;'>Всего: {qty_str}</b>"
         
         lines.append(f'{node_id}["{label}"]:::{style_class}')
@@ -1400,21 +1443,21 @@ def product_structure(request, pk):
         lines.append(f'click {node_id} href "{url}" "Перейти к {prod.designation}"')
 
         if is_repeat:
-            return # Останавливаем ветку, если это повтор
+            return
 
         visited.add(prod.pk)
         for item in prod.bom_items.all():
+            # Пропускаем стандартные изделия
+            if item.child.category == Product.CATEGORY_STANDARD:
+                continue
             traverse(item.child, depth + 1, node_id)
 
     traverse(product, 0)
 
-    # Стили
-    # Стили статусов
-    lines.append("classDef status_approved fill:#d1fae5,stroke:#10b981,stroke-width:2px,color:#065f46;")
-    lines.append("classDef status_draft fill:#fef3c7,stroke:#f59e0b,stroke-width:2px,color:#92400e;")
-    lines.append("classDef status_rejected fill:#fee2e2,stroke:#ef4444,stroke-width:2px,color:#991b1b;")
-    lines.append("classDef status_pending fill:#dbeafe,stroke:#3b82f6,stroke-width:2px,color:#1e40af;")
-    lines.append("classDef status_archived fill:#f3f4f6,stroke:#9ca3af,stroke-width:2px,color:#374151;")
+    # --- НОВЫЕ СТИЛИ ---
+    lines.append("classDef root_assembly fill:#dbeafe,stroke:#3b82f6,stroke-width:3px,color:#1e40af;")
+    lines.append("classDef assembly fill:#fef3c7,stroke:#f59e0b,stroke-width:2px,color:#92400e;")
+    lines.append("classDef part fill:#d1fae5,stroke:#10b981,stroke-width:2px,color:#065f46;")
     lines.append("classDef repeat fill:#fef2f2,stroke:#dc2626,stroke-width:2px,color:#991b1b,stroke-dasharray: 5 5;")
 
     mermaid_graph = "\n".join(lines)
@@ -1425,22 +1468,33 @@ def product_structure(request, pk):
         'mermaid_graph': mermaid_graph,
     })
 
+
 @login_required
 def product_structure_up(request, pk):
     """Визуализация: в какие сборки входит изделие (дерево снизу вверх)."""
     product = get_object_or_404(Product, pk=pk, is_deleted=False)
     
-    lines = ["graph BT"] # BT = Bottom-Top (снизу вверх)
-    max_depth = 4
+    lines = ["graph BT"]
+    max_depth = 6
 
     def traverse_up(prod, depth, child_id=None):
         if depth > max_depth:
             return
 
+        # Пропускаем стандартные изделия (кроме самого корневого, если мы смотрим на стандартный болт)
+        if prod.category == Product.CATEGORY_STANDARD and depth > 0:
+            return
+
         node_id = f"node_{prod.pk}_{depth}"
         
-        is_assembly = prod.bom_items.exists()
-        style_class = f"status_{prod.status}"
+        # --- НОВАЯ ЛОГИКА ЦВЕТОВ ---
+        if depth == 0:
+            style_class = "root_assembly" # Синий - текущее изделие
+        elif prod.bom_items.exists():
+            style_class = "assembly"      # Желтый - сборочная единица
+        else:
+            style_class = "part"          # Зеленый - деталь
+        # ----------------------------
         
         safe_name = prod.name.replace('"', '&quot;')
         label = f"<b>{prod.designation}</b><br/>{safe_name}"
@@ -1448,7 +1502,6 @@ def product_structure_up(request, pk):
         lines.append(f'{node_id}["{label}"]:::{style_class}')
         
         if child_id:
-            # Стрелка идет от детали к сборке (снизу вверх)
             lines.append(f'{child_id} --> {node_id}')
 
         url = reverse('product_detail', kwargs={'pk': prod.pk})
@@ -1456,16 +1509,17 @@ def product_structure_up(request, pk):
 
         # Ищем всех родителей (сборки, куда входит эта деталь)
         for item in prod.used_in.all():
+            # Если родитель - стандартное изделие (что маловероятно, но бывает), пропускаем
+            if item.parent.category == Product.CATEGORY_STANDARD:
+                continue
             traverse_up(item.parent, depth + 1, node_id)
 
-    # Запускаем обход с текущей детали
     traverse_up(product, 0)
 
-    lines.append("classDef status_approved fill:#d1fae5,stroke:#10b981,stroke-width:2px,color:#065f46;")
-    lines.append("classDef status_draft fill:#fef3c7,stroke:#f59e0b,stroke-width:2px,color:#92400e;")
-    lines.append("classDef status_rejected fill:#fee2e2,stroke:#ef4444,stroke-width:2px,color:#991b1b;")
-    lines.append("classDef status_pending fill:#dbeafe,stroke:#3b82f6,stroke-width:2px,color:#1e40af;")
-    lines.append("classDef status_archived fill:#f3f4f6,stroke:#9ca3af,stroke-width:2px,color:#374151;")
+    # --- НОВЫЕ СТИЛИ ---
+    lines.append("classDef root_assembly fill:#dbeafe,stroke:#3b82f6,stroke-width:3px,color:#1e40af;")
+    lines.append("classDef assembly fill:#fef3c7,stroke:#f59e0b,stroke-width:2px,color:#92400e;")
+    lines.append("classDef part fill:#d1fae5,stroke:#10b981,stroke-width:2px,color:#065f46;")
     lines.append("classDef repeat fill:#fef2f2,stroke:#dc2626,stroke-width:2px,color:#991b1b,stroke-dasharray: 5 5;")
 
     mermaid_graph = "\n".join(lines)
@@ -1474,7 +1528,7 @@ def product_structure_up(request, pk):
     return render(request, 'core/product_structure.html', {
         'product': product,
         'mermaid_graph': mermaid_graph,
-        'mode': 'up' # Передаем режим, чтобы поменять текст на странице
+        'mode': 'up'
     })
 
 @login_required
@@ -1528,11 +1582,10 @@ def product_export_tree(request):
     return response
 
 @role_required('admin', 'engineer')
-def bom_item_update_qty(request, pk, action):
-    """Быстрое изменение количества (+1 или -1) прямо из таблицы."""
+def bom_item_update_qty_db(request, pk, action):  # <-- ДОБАВЛЕН _db
+    """Быстрое изменение количества (+1 или -1) прямо из таблицы (в БД)."""
     item = get_object_or_404(BOMItem, pk=pk)
     
-    # Проверка на архив
     if item.parent.status == Product.STATUS_ARCHIVED:
         messages.error(request, 'Нельзя менять состав архивного изделия')
         return redirect('product_detail', pk=item.parent.pk)
