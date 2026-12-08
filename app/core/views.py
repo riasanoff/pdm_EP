@@ -45,7 +45,7 @@ def product_list(request):
     query = request.GET.get('q', '').strip()
     show_archived = request.GET.get('show_archived') == '1'
     category = request.GET.get('category', 'all').strip()
-    valid_categories = ('all', Product.CATEGORY_OWN, Product.CATEGORY_UKS, Product.CATEGORY_OTHER, Product.CATEGORY_STANDARD)
+    valid_categories = ('all', Product.CATEGORY_OWN, Product.CATEGORY_UKS, Product.CATEGORY_OTHER, Product.CATEGORY_STANDARD, Product.CATEGORY_PROJECT)
     if category not in valid_categories:
         category = 'all'
 
@@ -706,6 +706,19 @@ def product_export(request):
     show_archived = request.GET.get('show_archived') == '1'
     category = request.GET.get('category', 'all').strip()
 
+    # --- ВСТАВЛЯЕМ ПРОВЕРКУ СЮДА ---
+    valid_categories = (
+        'all', 
+        Product.CATEGORY_OWN, 
+        Product.CATEGORY_UKS, 
+        Product.CATEGORY_OTHER, 
+        Product.CATEGORY_STANDARD, 
+        Product.CATEGORY_PROJECT  # Наша новая категория
+    )
+    if category not in valid_categories:
+        category = 'all'
+    # --------------------------------
+
     products = Product.objects.filter(is_deleted=False)
 
     if not show_archived:
@@ -716,6 +729,7 @@ def product_export(request):
         products = products.exclude(category=Product.CATEGORY_STANDARD)
     elif category:
         products = products.filter(category=category)
+        
     if query:
         products = products.filter(designation__icontains=query) | \
                    products.filter(name__icontains=query) | \
@@ -731,7 +745,7 @@ def product_export(request):
     
     # Заголовки таблицы
     writer.writerow([
-        'Обозначение', 'Наименование', 'Раздел', 'Материал', 'Статус', 'Файлов', 'Использований'
+        'Обозначение', 'Наименование', 'Раздел', 'Статус', 'Файлов', 'Использований'
     ])
 
     # Данные
@@ -1313,6 +1327,8 @@ def product_import_full(request):
                 category = Product.CATEGORY_OWN
                 if 'укс' in category_raw: category = Product.CATEGORY_UKS
                 elif 'проч' in category_raw: category = Product.CATEGORY_OTHER
+                elif 'проект' in category_raw or 'альбом' in category_raw: 
+                    category = Product.CATEGORY_PROJECT
 
                 Product.objects.create(
                     designation=designation,

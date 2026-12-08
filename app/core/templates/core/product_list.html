@@ -181,6 +181,11 @@
                class="tab-link {% if category == 'standard' %}tab-active{% else %}text-muted{% endif %}" style="color:#6b7280;">
                 Стандартные
             </a>
+            <!-- НОВАЯ ВКЛАДКА -->
+            <a href="?category=project{% if query %}&q={{ query }}{% endif %}{% if show_archived %}&show_archived=1{% endif %}{% if sort %}&sort={{ sort }}&dir={{ sort_dir }}{% endif %}"
+               class="tab-link {% if category == 'project' %}tab-active{% else %}text-muted{% endif %}" style="color:#6b7280;">
+                Проекты и альбомы
+            </a>
         </div>
         
     </div>
@@ -284,6 +289,8 @@
                             <span class="badge" style="background:#fef3c7; color:#92400e;">Прочие</span>
                         {% elif p.category == 'standard' %}
                             <span class="badge" style="background:#e0e7ff; color:#3730a3;">Стандарт</span>
+                        {% elif p.category == 'project' %} <!-- НОВОЕ УСЛОВИЕ -->
+                            <span class="badge" style="background:#fce7f3; color:#9d174d;">Проект</span>
                         {% else %}
                             <span class="badge" style="background:#f3f4f6; color:#374151;">ЭП</span>
                         {% endif %}

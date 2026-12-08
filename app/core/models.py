@@ -52,11 +52,15 @@ class Product(models.Model):
     CATEGORY_UKS = 'uks'
     CATEGORY_OTHER = 'other'
     CATEGORY_STANDARD = 'standard'
+    # --- НОВАЯ КАТЕГОРИЯ ---
+    CATEGORY_PROJECT = 'project'  # <--- ДОБАВИТЬ ВОТ ЭТУ СТРОКУ
+
     CATEGORY_CHOICES = [
         (CATEGORY_OWN, 'ЭП'),
         (CATEGORY_UKS, 'УКС'),
         (CATEGORY_OTHER, 'Прочие'),
         (CATEGORY_STANDARD, 'Стандартные'),
+        (CATEGORY_PROJECT, 'Проекты и альбомы'), # И заменить 'project' на переменную
     ]
     base_product = models.ForeignKey(
         'self',
