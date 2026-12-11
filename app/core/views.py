@@ -449,18 +449,37 @@ def file_checkout(request, pk):
 
 @role_required('admin', 'engineer')
 def file_checkin(request, pk):
-    """Вернуть файл из редактирования."""
+    """Вернуть файл из редактирования (с поддержкой принудительного возврата для админа)."""
     file_obj = get_object_or_404(File, pk=pk)
-    if file_obj.is_checked_out and file_obj.checked_out_by == request.user:
+    
+    if not file_obj.is_checked_out:
+        messages.warning(request, 'Этот файл и так не находится на редактировании.')
+        return redirect('file_checked_out_list')
+
+    # Проверяем, является ли текущий пользователь владельцем файла или админом
+    is_owner = file_obj.checked_out_by == request.user
+    is_admin = request.user.profile.role == 'admin'
+    
+    if is_owner or is_admin:
+        previous_user = file_obj.checked_out_by  # Запоминаем, кто держал файл
+        
         file_obj.is_checked_out = False
         file_obj.checked_out_by = None
         file_obj.checked_out_at = None
         file_obj.save()
-        log_action(request, 'checkin', file_obj)
-        messages.success(request, 'Файл возвращён')
+        
+        if is_owner:
+            log_action(request, 'checkin', file_obj)
+            messages.success(request, 'Файл возвращён')
+        else:
+            # Если вернул админ, но не владелец
+            log_action(request, 'force_checkin', file_obj, details=f'Принудительный возврат от {previous_user}')
+            messages.warning(request, f'Вы принудительно вернули файл, который был взят пользователем {previous_user}.')
     else:
-        messages.error(request, 'Вы не можете вернуть этот файл')
-    return redirect('product_detail', pk=file_obj.product.pk)
+        messages.error(request, 'Вы не можете вернуть этот файл, так как он взят другим пользователем.')
+        
+    # Возвращаем туда, откуда пришли (обычно это страница списка)
+    return redirect('file_checked_out_list')
 
 
 @login_required

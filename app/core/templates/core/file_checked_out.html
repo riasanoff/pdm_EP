@@ -12,12 +12,12 @@
 </div>
 
 {% if by_user %}
-    {% for user, user_files in by_user.items %}
+    {% for file_owner, user_files in by_user.items %}
     <div class="card">
         <h2 style="margin-top:0">
-            {{ user.get_full_name|default:user.username }}
+            {{ file_owner.get_full_name|default:file_owner.username }}
             <span class="muted" style="font-weight:normal; font-size:14px;">
-                ({{ user.username }}{% if user.profile %} · {{ user.profile.get_role_display }}{% endif %})
+                ({{ file_owner.username }}{% if file_owner.profile %} · {{ file_owner.profile.get_role_display }}{% endif %})
             </span>
             <span class="badge badge-checkout" style="float:right;">{{ user_files|length }}</span>
         </h2>
@@ -42,8 +42,17 @@
                     </td>
                     <td style="white-space:nowrap;">
                         <a class="btn btn-small btn-secondary" href="{% url 'product_detail' f.product.pk %}">К изделию</a>
-                        {% if user == request.user or request.user|has_role:"admin" %}
+                        
+                        {% if file_owner == request.user %}
+                            <!-- Кнопка для владельца файла -->
                             <a class="btn btn-small" href="{% url 'file_checkin' f.pk %}">Вернуть</a>
+                        {% elif request.user|has_role:"admin" %}
+                            <!-- Кнопка для Администратора (принудительный возврат) -->
+                            <a class="btn btn-small" href="{% url 'file_checkin' f.pk %}" 
+                               onclick="return confirm('Вы уверены, что хотите принудительно снять блокировку с файла пользователя {{ file_owner.username }}? Несохраненные изменения в его локальной копии могут быть потеряны.');"
+                               style="background-color: #ef4444; color: white; border-color: #ef4444;">
+                               Снять блокировку
+                            </a>
                         {% endif %}
                     </td>
                 </tr>
